@@ -1,0 +1,375 @@
+#
+# Prefixes
+#
+@prefix allen: <https://example.org/krr/allen#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+#
+# Ontology definition and metadata
+#
+allen: a owl:Ontology ;
+    rdfs:label "Allen's interval algebra ontology"@en ;
+    rdfs:comment "A module for time. It defines instants, intervals, and the 13 qualitative temporal relations of Allen's interval algebra, with their inverses, their characteristics (symmetry, transitivity, asymmetry), their mutual disjointness, and all the compositions of relations that have a unique result. Compositions with several possible results cannot be expressed as OWL property chains: they are listed in comments at the end of the file."@en ;
+    dct:title "Allen's interval algebra ontology"@en ;
+    dct:created "2026-12-09"^^xsd:date ;
+    dct:creator "William Trillo, Nathan Blanchard" .
+
+#
+# Classes
+#
+allen:Instant a owl:Class ;
+    rdfs:label "instant"@en ;
+    rdfs:comment "A point on the timeline, with no duration. It can optionally be given a calendar time with allen:atTime."@en .
+
+allen:Interval a owl:Class ;
+    rdfs:label "interval"@en ;
+    rdfs:comment "A portion of the timeline with a beginning instant strictly before its end instant (non-zero duration). Events, actions, moves and itineraries are linked to an interval to say when they happen. The 13 Allen relations hold between intervals."@en .
+
+#
+# Properties linking intervals and instants
+#
+allen:hasBeginning a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has beginning"@en ;
+    rdfs:comment "Relates an interval to the instant at which it starts. An interval has at most one beginning. Constraint (not expressible in OWL RL): the beginning is strictly before the end."@en ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Instant .
+
+allen:hasEnd a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has end"@en ;
+    rdfs:comment "Relates an interval to the instant at which it ends. An interval has at most one end."@en ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Instant .
+
+allen:instantBefore a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    rdfs:label "instant before"@en ;
+    rdfs:comment "The first instant is strictly earlier than the second one. It is a strict order: transitive and asymmetric (hence irreflexive)."@en ;
+    rdfs:domain allen:Instant ;
+    rdfs:range allen:Instant .
+
+allen:instantAfter a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    owl:inverseOf allen:instantBefore ;
+    rdfs:label "instant after"@en ;
+    rdfs:comment "The first instant is strictly later than the second one. Inverse of allen:instantBefore."@en ;
+    rdfs:domain allen:Instant ;
+    rdfs:range allen:Instant .
+
+allen:atTime a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "at time"@en ;
+    rdfs:comment "The calendar time of an instant. It is used by the rules in allen-rules.rq to compute Allen relations from the beginnings and ends of intervals."@en ;
+    rdfs:domain allen:Instant ;
+    rdfs:range xsd:dateTime .
+
+#
+# Generic relations between intervals
+#
+allen:temporallyRelatedTo a owl:ObjectProperty ;
+    rdfs:label "temporally related to"@en ;
+    rdfs:comment "Super-property of the 13 Allen relations. Use it to ask whether two intervals are related in any way."@en ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+allen:intersects a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "intersects"@en ;
+    rdfs:comment "The two intervals share a portion of time of non-zero duration. It is deduced from overlaps, overlapped by, starts, started by, during, contains, finishes, finished by and equals. It is NOT deduced from meets/met by (they only share one instant) nor from before/after. This is the basis for detecting overlapping itineraries."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+#
+# The 13 Allen relations
+#
+
+allen:before a owl:ObjectProperty, owl:AsymmetricProperty, owl:TransitiveProperty ;
+    owl:inverseOf allen:after ;
+    rdfs:label "before"@en ;
+    rdfs:comment "The first interval ends strictly before the second one starts (there is a gap between them)."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:after a owl:ObjectProperty, owl:AsymmetricProperty, owl:TransitiveProperty ;
+    rdfs:label "after"@en ;
+    rdfs:comment "The first interval starts strictly after the second one ends. Inverse of allen:before."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:meets a owl:ObjectProperty, owl:AsymmetricProperty ;
+    owl:inverseOf allen:metBy ;
+    rdfs:label "meets"@en ;
+    rdfs:comment "The first interval ends exactly when the second one starts."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:metBy a owl:ObjectProperty, owl:AsymmetricProperty ;
+    rdfs:label "met by"@en ;
+    rdfs:comment "The first interval starts exactly when the second one ends. Inverse of allen:meets."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:overlaps a owl:ObjectProperty, owl:AsymmetricProperty ;
+    owl:inverseOf allen:overlappedBy ;
+    rdfs:label "overlaps"@en ;
+    rdfs:comment "The first interval starts before the second one, and ends after the second one starts but before it ends."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo, allen:intersects ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:overlappedBy a owl:ObjectProperty, owl:AsymmetricProperty ;
+    rdfs:label "overlapped by"@en ;
+    rdfs:comment "The first interval starts after the second one starts, while the second is still going on, and ends after the second one ends. Inverse of allen:overlaps."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo, allen:intersects ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:starts a owl:ObjectProperty, owl:AsymmetricProperty, owl:TransitiveProperty ;
+    owl:inverseOf allen:startedBy ;
+    rdfs:label "starts"@en ;
+    rdfs:comment "Both intervals start at the same time, and the first one ends before the second one."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo, allen:intersects ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:startedBy a owl:ObjectProperty, owl:AsymmetricProperty, owl:TransitiveProperty ;
+    rdfs:label "started by"@en ;
+    rdfs:comment "Both intervals start at the same time, and the first one ends after the second one. Inverse of allen:starts."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo, allen:intersects ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:during a owl:ObjectProperty, owl:AsymmetricProperty, owl:TransitiveProperty ;
+    owl:inverseOf allen:contains ;
+    rdfs:label "during"@en ;
+    rdfs:comment "The first interval occurs entirely inside the second one, strictly after its start and strictly before its end."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo, allen:intersects ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:contains a owl:ObjectProperty, owl:AsymmetricProperty, owl:TransitiveProperty ;
+    rdfs:label "contains"@en ;
+    rdfs:comment "The first interval starts before the second one starts and ends after the second one ends. Inverse of allen:during."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo, allen:intersects ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:finishes a owl:ObjectProperty, owl:AsymmetricProperty, owl:TransitiveProperty ;
+    owl:inverseOf allen:finishedBy ;
+    rdfs:label "finishes"@en ;
+    rdfs:comment "Both intervals end at the same time, and the first one starts after the second one."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo, allen:intersects ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:finishedBy a owl:ObjectProperty, owl:AsymmetricProperty, owl:TransitiveProperty ;
+    rdfs:label "finished by"@en ;
+    rdfs:comment "Both intervals end at the same time, and the first one starts before the second one. Inverse of allen:finishes."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo, allen:intersects ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+
+allen:equals a owl:ObjectProperty, owl:SymmetricProperty, owl:TransitiveProperty ;
+    rdfs:label "equals"@en ;
+    rdfs:comment "The two intervals have exactly the same start and the same end."@en ;
+    rdfs:subPropertyOf allen:temporallyRelatedTo, allen:intersects ;
+    rdfs:domain allen:Interval ;
+    rdfs:range allen:Interval .
+
+#
+# Jointly exhaustive and pairwise disjoint (JEPD) relations:
+# two intervals cannot be related by two different Allen relations.
+#
+[] a owl:AllDisjointProperties ;
+    owl:members (allen:before allen:after allen:meets allen:metBy allen:overlaps allen:overlappedBy allen:starts allen:startedBy allen:during allen:contains allen:finishes allen:finishedBy allen:equals) .
+
+#
+# Compositions with a unique result, as property chains.
+# "allen:R owl:propertyChainAxiom ( allen:R1 allen:R2 )" reads:
+# if X R1 Y and Y R2 Z then X R Z.
+# (compositions r o r = r for transitive r are already given by owl:TransitiveProperty)
+#
+
+allen:before owl:propertyChainAxiom ( allen:before allen:meets ) .
+allen:before owl:propertyChainAxiom ( allen:before allen:overlaps ) .
+allen:before owl:propertyChainAxiom ( allen:before allen:starts ) .
+allen:before owl:propertyChainAxiom ( allen:before allen:startedBy ) .
+allen:before owl:propertyChainAxiom ( allen:before allen:contains ) .
+allen:before owl:propertyChainAxiom ( allen:before allen:finishedBy ) .
+allen:before owl:propertyChainAxiom ( allen:before allen:equals ) .
+allen:after owl:propertyChainAxiom ( allen:after allen:metBy ) .
+allen:after owl:propertyChainAxiom ( allen:after allen:overlappedBy ) .
+allen:after owl:propertyChainAxiom ( allen:after allen:startedBy ) .
+allen:after owl:propertyChainAxiom ( allen:after allen:contains ) .
+allen:after owl:propertyChainAxiom ( allen:after allen:finishes ) .
+allen:after owl:propertyChainAxiom ( allen:after allen:finishedBy ) .
+allen:after owl:propertyChainAxiom ( allen:after allen:equals ) .
+allen:before owl:propertyChainAxiom ( allen:meets allen:before ) .
+allen:before owl:propertyChainAxiom ( allen:meets allen:meets ) .
+allen:before owl:propertyChainAxiom ( allen:meets allen:overlaps ) .
+allen:meets owl:propertyChainAxiom ( allen:meets allen:starts ) .
+allen:meets owl:propertyChainAxiom ( allen:meets allen:startedBy ) .
+allen:before owl:propertyChainAxiom ( allen:meets allen:contains ) .
+allen:before owl:propertyChainAxiom ( allen:meets allen:finishedBy ) .
+allen:meets owl:propertyChainAxiom ( allen:meets allen:equals ) .
+allen:after owl:propertyChainAxiom ( allen:metBy allen:after ) .
+allen:after owl:propertyChainAxiom ( allen:metBy allen:metBy ) .
+allen:after owl:propertyChainAxiom ( allen:metBy allen:overlappedBy ) .
+allen:after owl:propertyChainAxiom ( allen:metBy allen:startedBy ) .
+allen:after owl:propertyChainAxiom ( allen:metBy allen:contains ) .
+allen:metBy owl:propertyChainAxiom ( allen:metBy allen:finishes ) .
+allen:metBy owl:propertyChainAxiom ( allen:metBy allen:finishedBy ) .
+allen:metBy owl:propertyChainAxiom ( allen:metBy allen:equals ) .
+allen:before owl:propertyChainAxiom ( allen:overlaps allen:before ) .
+allen:before owl:propertyChainAxiom ( allen:overlaps allen:meets ) .
+allen:overlaps owl:propertyChainAxiom ( allen:overlaps allen:starts ) .
+allen:overlaps owl:propertyChainAxiom ( allen:overlaps allen:equals ) .
+allen:after owl:propertyChainAxiom ( allen:overlappedBy allen:after ) .
+allen:after owl:propertyChainAxiom ( allen:overlappedBy allen:metBy ) .
+allen:overlappedBy owl:propertyChainAxiom ( allen:overlappedBy allen:finishes ) .
+allen:overlappedBy owl:propertyChainAxiom ( allen:overlappedBy allen:equals ) .
+allen:before owl:propertyChainAxiom ( allen:starts allen:before ) .
+allen:after owl:propertyChainAxiom ( allen:starts allen:after ) .
+allen:before owl:propertyChainAxiom ( allen:starts allen:meets ) .
+allen:metBy owl:propertyChainAxiom ( allen:starts allen:metBy ) .
+allen:during owl:propertyChainAxiom ( allen:starts allen:during ) .
+allen:during owl:propertyChainAxiom ( allen:starts allen:finishes ) .
+allen:starts owl:propertyChainAxiom ( allen:starts allen:equals ) .
+allen:after owl:propertyChainAxiom ( allen:startedBy allen:after ) .
+allen:metBy owl:propertyChainAxiom ( allen:startedBy allen:metBy ) .
+allen:overlappedBy owl:propertyChainAxiom ( allen:startedBy allen:overlappedBy ) .
+allen:contains owl:propertyChainAxiom ( allen:startedBy allen:contains ) .
+allen:overlappedBy owl:propertyChainAxiom ( allen:startedBy allen:finishes ) .
+allen:contains owl:propertyChainAxiom ( allen:startedBy allen:finishedBy ) .
+allen:startedBy owl:propertyChainAxiom ( allen:startedBy allen:equals ) .
+allen:before owl:propertyChainAxiom ( allen:during allen:before ) .
+allen:after owl:propertyChainAxiom ( allen:during allen:after ) .
+allen:before owl:propertyChainAxiom ( allen:during allen:meets ) .
+allen:after owl:propertyChainAxiom ( allen:during allen:metBy ) .
+allen:during owl:propertyChainAxiom ( allen:during allen:starts ) .
+allen:during owl:propertyChainAxiom ( allen:during allen:finishes ) .
+allen:during owl:propertyChainAxiom ( allen:during allen:equals ) .
+allen:contains owl:propertyChainAxiom ( allen:contains allen:startedBy ) .
+allen:contains owl:propertyChainAxiom ( allen:contains allen:finishedBy ) .
+allen:contains owl:propertyChainAxiom ( allen:contains allen:equals ) .
+allen:before owl:propertyChainAxiom ( allen:finishes allen:before ) .
+allen:after owl:propertyChainAxiom ( allen:finishes allen:after ) .
+allen:meets owl:propertyChainAxiom ( allen:finishes allen:meets ) .
+allen:after owl:propertyChainAxiom ( allen:finishes allen:metBy ) .
+allen:during owl:propertyChainAxiom ( allen:finishes allen:starts ) .
+allen:during owl:propertyChainAxiom ( allen:finishes allen:during ) .
+allen:finishes owl:propertyChainAxiom ( allen:finishes allen:equals ) .
+allen:before owl:propertyChainAxiom ( allen:finishedBy allen:before ) .
+allen:meets owl:propertyChainAxiom ( allen:finishedBy allen:meets ) .
+allen:overlaps owl:propertyChainAxiom ( allen:finishedBy allen:overlaps ) .
+allen:overlaps owl:propertyChainAxiom ( allen:finishedBy allen:starts ) .
+allen:contains owl:propertyChainAxiom ( allen:finishedBy allen:startedBy ) .
+allen:contains owl:propertyChainAxiom ( allen:finishedBy allen:contains ) .
+allen:finishedBy owl:propertyChainAxiom ( allen:finishedBy allen:equals ) .
+allen:before owl:propertyChainAxiom ( allen:equals allen:before ) .
+allen:after owl:propertyChainAxiom ( allen:equals allen:after ) .
+allen:meets owl:propertyChainAxiom ( allen:equals allen:meets ) .
+allen:metBy owl:propertyChainAxiom ( allen:equals allen:metBy ) .
+allen:overlaps owl:propertyChainAxiom ( allen:equals allen:overlaps ) .
+allen:overlappedBy owl:propertyChainAxiom ( allen:equals allen:overlappedBy ) .
+allen:starts owl:propertyChainAxiom ( allen:equals allen:starts ) .
+allen:startedBy owl:propertyChainAxiom ( allen:equals allen:startedBy ) .
+allen:during owl:propertyChainAxiom ( allen:equals allen:during ) .
+allen:contains owl:propertyChainAxiom ( allen:equals allen:contains ) .
+allen:finishes owl:propertyChainAxiom ( allen:equals allen:finishes ) .
+allen:finishedBy owl:propertyChainAxiom ( allen:equals allen:finishedBy ) .
+
+#
+# Compositions with several possible results (not expressible as OWL property
+# chains). "r1 o r2 = {...}" reads: if X r1 Y and Y r2 Z then X is related to Z
+# by one of the listed relations. Use them as disjunctive constraints (e.g. with
+# SHACL/SPARQL) or for qualitative reasoning outside OWL.
+#
+# b o bi = {b, bi, m, mi, o, oi, s, si, d, di, f, fi, eq}
+# b o mi = {b, m, o, s, d}
+# b o oi = {b, m, o, s, d}
+# b o d = {b, m, o, s, d}
+# b o f = {b, m, o, s, d}
+# bi o b = {b, bi, m, mi, o, oi, s, si, d, di, f, fi, eq}
+# bi o m = {bi, mi, oi, d, f}
+# bi o o = {bi, mi, oi, d, f}
+# bi o s = {bi, mi, oi, d, f}
+# bi o d = {bi, mi, oi, d, f}
+# m o bi = {bi, mi, oi, si, di}
+# m o mi = {f, fi, eq}
+# m o oi = {o, s, d}
+# m o d = {o, s, d}
+# m o f = {o, s, d}
+# mi o b = {b, m, o, di, fi}
+# mi o m = {s, si, eq}
+# mi o o = {oi, d, f}
+# mi o s = {oi, d, f}
+# mi o d = {oi, d, f}
+# o o bi = {bi, mi, oi, si, di}
+# o o mi = {oi, si, di}
+# o o o = {b, m, o}
+# o o oi = {o, oi, s, si, d, di, f, fi, eq}
+# o o si = {o, di, fi}
+# o o d = {o, s, d}
+# o o di = {b, m, o, di, fi}
+# o o f = {o, s, d}
+# o o fi = {b, m, o}
+# oi o b = {b, m, o, di, fi}
+# oi o m = {o, di, fi}
+# oi o o = {o, oi, s, si, d, di, f, fi, eq}
+# oi o oi = {bi, mi, oi}
+# oi o s = {oi, d, f}
+# oi o si = {bi, mi, oi}
+# oi o d = {oi, d, f}
+# oi o di = {bi, mi, oi, si, di}
+# oi o fi = {oi, si, di}
+# s o o = {b, m, o}
+# s o oi = {oi, d, f}
+# s o si = {s, si, eq}
+# s o di = {b, m, o, di, fi}
+# s o fi = {b, m, o}
+# si o b = {b, m, o, di, fi}
+# si o m = {o, di, fi}
+# si o o = {o, di, fi}
+# si o s = {s, si, eq}
+# si o d = {oi, d, f}
+# d o o = {b, m, o, s, d}
+# d o oi = {bi, mi, oi, d, f}
+# d o si = {bi, mi, oi, d, f}
+# d o di = {b, bi, m, mi, o, oi, s, si, d, di, f, fi, eq}
+# d o fi = {b, m, o, s, d}
+# di o b = {b, m, o, di, fi}
+# di o bi = {bi, mi, oi, si, di}
+# di o m = {o, di, fi}
+# di o mi = {oi, si, di}
+# di o o = {o, di, fi}
+# di o oi = {oi, si, di}
+# di o s = {o, di, fi}
+# di o d = {o, oi, s, si, d, di, f, fi, eq}
+# di o f = {oi, si, di}
+# f o o = {o, s, d}
+# f o oi = {bi, mi, oi}
+# f o si = {bi, mi, oi}
+# f o di = {bi, mi, oi, si, di}
+# f o fi = {f, fi, eq}
+# fi o bi = {bi, mi, oi, si, di}
+# fi o mi = {oi, si, di}
+# fi o oi = {oi, si, di}
+# fi o d = {o, s, d}
+# fi o f = {f, fi, eq}

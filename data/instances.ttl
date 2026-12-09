@@ -1,0 +1,6 @@
+@prefix allen: <https://example.org/krr/allen#> .
+@prefix : <https://example.org/krr/test#> .
+
+:i1 a allen:Interval ; allen:before :i2 .
+:i2 a allen:Interval ; allen:meets :i3 .
+:i3 a allen:Interval .

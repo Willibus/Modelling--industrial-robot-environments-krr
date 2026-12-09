@@ -1,0 +1,20 @@
+# Computes the 13 Allen relations between intervals from the calendar times
+# of their beginning and end. Run once (SPARQL Update) in GraphDB AFTER
+# loading allen.ttl and your instance data.
+PREFIX allen: <https://example.org/krr/allen#>
+
+INSERT { ?a ?rel ?b }
+WHERE {
+  ?a a allen:Interval ; allen:hasBeginning/allen:atTime ?sa ; allen:hasEnd/allen:atTime ?ea .
+  ?b a allen:Interval ; allen:hasBeginning/allen:atTime ?sb ; allen:hasEnd/allen:atTime ?eb .
+  FILTER (?a != ?b)
+  BIND (IF(?ea < ?sb, allen:before,
+    IF(?eb < ?sa, allen:after,
+    IF(?ea = ?sb, allen:meets,
+    IF(?eb = ?sa, allen:metBy,
+    IF(?sa = ?sb && ?ea = ?eb, allen:equals,
+    IF(?sa = ?sb, IF(?ea < ?eb, allen:starts, allen:startedBy),
+    IF(?ea = ?eb, IF(?sa > ?sb, allen:finishes, allen:finishedBy),
+    IF(?sa < ?sb, IF(?ea < ?eb, allen:overlaps, allen:contains),
+          IF(?ea < ?eb, allen:during, allen:overlappedBy))))))))) AS ?rel)
+}
