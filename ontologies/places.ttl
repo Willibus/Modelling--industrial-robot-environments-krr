@@ -12,7 +12,7 @@ places: a owl:Ontology ;
     rdfs:comment "A module for places. Places are regions of space (rcc:Region), organised in an industry-oriented hierarchy (facilities such as warehouses and logistics platforms, and zones inside them). Places inherit all RCC8 relations, and add the subpart relation and the location of things in places, with propagation of the location to the enclosing places."@en ;
     dct:title "Places ontology"@en ;
     dct:created "2026-12-15"^^xsd:date ;
-    dct:creator "TODO: names of the team members" .
+    dct:creator "William Trillo et Nathan Blanchard" .
 
 #
 # Classes

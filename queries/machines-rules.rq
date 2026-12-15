@@ -1,0 +1,34 @@
+# Creates the missing connection between two consecutive machines of a line:
+# if ?m1 mach:hasDirectDownstream ?m2, there must be a connection that goes
+# from the output area of ?m1 to the input area of ?m2.
+# OWL cannot create new individuals, hence this SPARQL Update.
+# To run once in GraphDB (SPARQL Update) after loading all modules and the data.
+# It does nothing when the connection already exists (safe to run twice).
+PREFIX mach: <https://example.org/krr/machines#>
+
+INSERT {
+  _:c a mach:ProductionLineConnection ;
+      mach:connectsFrom ?out ;
+      mach:connectsTo ?in .
+}
+WHERE {
+  ?m1 mach:hasDirectDownstream ?m2 .
+  ?m1 mach:hasOutputArea ?out .
+  ?m2 mach:hasInputArea ?in .
+  FILTER NOT EXISTS { ?c0 mach:connectsFrom ?out ; mach:connectsTo ?in }
+}
+
+# --- Checks (run these separately as SELECT queries) ---
+#
+# 1. Machines with a direct downstream machine but no output area / input area
+#    (the rule above cannot create their connection):
+# SELECT ?m1 ?m2 WHERE {
+#   ?m1 mach:hasDirectDownstream ?m2 .
+#   FILTER (NOT EXISTS { ?m1 mach:hasOutputArea ?o } || NOT EXISTS { ?m2 mach:hasInputArea ?i })
+# }
+#
+# 2. Cycles in a production line (a machine downstream of itself):
+# SELECT ?m WHERE { ?m mach:hasDownstream ?m }
+#
+# 3. Competency question: what machines can do function F?
+# SELECT ?m WHERE { ?m mach:canPerform <F> }

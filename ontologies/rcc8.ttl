@@ -10,7 +10,7 @@ rcc: a owl:Ontology ;
     rdfs:comment "A module for space. It defines regions and the eight jointly exhaustive and pairwise disjoint topological relations of the Region Connection Calculus (RCC8), with inverses, symmetry, transitivity, mutual disjointness, generic relations (connected, overlaps, part of) and all the compositions that have a unique result. Compositions with several possible results are listed in comments at the end of the file."@en ;
     dct:title "RCC8 ontology"@en ;
     dct:created "2026-12-15"^^xsd:date ;
-    dct:creator "TODO: names of the team members" .
+    dct:creator "William Trillo et Nathan Blanchard" .
 
 rcc:Region a owl:Class ;
     rdfs:label "region"@en ;

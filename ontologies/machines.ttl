@@ -1,0 +1,254 @@
+@prefix mach: <https://example.org/krr/machines#> .
+@prefix itin: <https://example.org/krr/itineraries#> .
+@prefix places: <https://example.org/krr/places#> .
+@prefix rcc: <https://example.org/krr/rcc8#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+mach: a owl:Ontology ;
+    owl:imports itin:, places:, rcc: ;
+    rdfs:label "Machines ontology"@en ;
+    rdfs:comment "A module for systems (machines and tools), their connection points, the connections between them, production lines and functions. A system has connection points (in particular an input area and an output area for machines); connections link a connection point of a system to a connection point of another system. Rules deduce which machines are directly or indirectly downstream of others, which systems are connected, where a system is located (through its components and through the places that contain its place) and which functions a system can perform (through more specific functions and through its components). The rule that creates the missing connection between two consecutive machines of a line needs the creation of new individuals and is given in machines-rules.rq."@en ;
+    dct:title "Machines ontology"@en ;
+    dct:created "2026-12-15"^^xsd:date ;
+    dct:creator "William Trillo et Nathan Blanchard" .
+
+#
+# Systems: machines and tools
+#
+mach:System a owl:Class ;
+    rdfs:label "system"@en ;
+    rdfs:comment "Anything made of parts that can be connected to other systems through connection points: a machine, a tool, a station."@en .
+
+mach:Machine a owl:Class ;
+    rdfs:subClassOf mach:System ;
+    rdfs:label "machine"@en ;
+    rdfs:comment "A system that performs functions by itself (processing, assembling, transporting, storing). A machine has at most one input area and at most one output area."@en ;
+    owl:disjointWith mach:Tool .
+
+mach:Tool a owl:Class ;
+    rdfs:subClassOf mach:System ;
+    rdfs:label "tool"@en ;
+    rdfs:comment "A system that is used, picked and carried by a machine or a robot (a gripper, a pallet, a screwdriver). It is located at a place. Whether it is available (not currently held by a robot) is deduced in the robots module."@en .
+
+mach:FixedMachine a owl:Class ;
+    rdfs:subClassOf mach:Machine ;
+    rdfs:label "fixed machine"@en ;
+    rdfs:comment "A machine that stays at its place (a station of a production line, a conveyor)."@en ;
+    owl:disjointWith mach:MobileMachine .
+
+mach:MobileMachine a owl:Class ;
+    rdfs:subClassOf mach:Machine, itin:Traveller ;
+    rdfs:label "mobile machine"@en ;
+    rdfs:comment "A machine that can move from place to place. It is a traveller, so it can follow itineraries. Robots are mobile machines (see the robots module)."@en .
+
+mach:ProcessingMachine a owl:Class ;
+    rdfs:subClassOf mach:FixedMachine ;
+    rdfs:label "processing machine"@en ;
+    rdfs:comment "A fixed machine that transforms the products it receives (machining, printing, welding)."@en .
+
+mach:AssemblyStation a owl:Class ;
+    rdfs:subClassOf mach:FixedMachine ;
+    rdfs:label "assembly station"@en ;
+    rdfs:comment "A fixed machine that assembles several parts into a product."@en .
+
+mach:TransportMachine a owl:Class ;
+    rdfs:subClassOf mach:FixedMachine ;
+    rdfs:label "transport machine"@en ;
+    rdfs:comment "A fixed machine that moves products between two of its connection points (a conveyor)."@en .
+
+mach:StorageMachine a owl:Class ;
+    rdfs:subClassOf mach:FixedMachine ;
+    rdfs:label "storage machine"@en ;
+    rdfs:comment "A fixed machine that stores products or tools (an automated warehouse, a rack)."@en .
+
+mach:ProductionLineMachine a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:intersectionOf ( mach:Machine
+            [ a owl:Class ; owl:unionOf (
+                [ a owl:Restriction ; owl:onProperty mach:hasDirectDownstream ; owl:someValuesFrom mach:Machine ]
+                [ a owl:Restriction ; owl:onProperty mach:hasDirectUpstream ; owl:someValuesFrom mach:Machine ] ) ] ) ] ;
+    rdfs:subClassOf mach:FixedMachine ;
+    owl:disjointWith mach:MobileMachine ;
+    rdfs:label "production line machine"@en ;
+    rdfs:comment "A machine that has a direct upstream or a direct downstream machine, i.e. belongs to a production line. Deduced. Such a machine is a fixed machine, so a mobile machine can never be given a direct upstream or downstream machine (the data is then inconsistent)."@en .
+
+#
+# Connection points
+#
+mach:ConnectionPoint a owl:Class ;
+    rdfs:label "connection point"@en ;
+    rdfs:comment "A place of a system where it can be connected to another system: a slot, a plug hole, a port, the input area or the output area of a machine."@en .
+
+mach:InputArea a owl:Class ;
+    rdfs:subClassOf mach:ConnectionPoint ;
+    rdfs:label "input area"@en ;
+    rdfs:comment "The connection point of a machine where it receives what it processes."@en ;
+    owl:disjointWith mach:OutputArea .
+
+mach:OutputArea a owl:Class ;
+    rdfs:subClassOf mach:ConnectionPoint ;
+    rdfs:label "output area"@en ;
+    rdfs:comment "The connection point of a machine where it delivers what it produced."@en .
+
+mach:hasConnectionPoint a owl:ObjectProperty, owl:InverseFunctionalProperty ;
+    rdfs:label "has connection point"@en ;
+    rdfs:comment "Relates a system to one of its connection points. A connection point belongs to exactly one system (inverse functional)."@en ;
+    rdfs:domain mach:System ; rdfs:range mach:ConnectionPoint .
+
+mach:connectionPointOf a owl:ObjectProperty, owl:FunctionalProperty ;
+    owl:inverseOf mach:hasConnectionPoint ;
+    rdfs:label "connection point of"@en ;
+    rdfs:comment "Relates a connection point to the system it belongs to."@en .
+
+mach:hasInputArea a owl:ObjectProperty, owl:FunctionalProperty, owl:InverseFunctionalProperty ;
+    rdfs:subPropertyOf mach:hasConnectionPoint ;
+    rdfs:label "has input area"@en ;
+    rdfs:comment "Relates a machine to its input area. The input area is a connection point of the machine. A machine has at most one input area."@en ;
+    rdfs:domain mach:Machine ; rdfs:range mach:InputArea .
+
+mach:hasOutputArea a owl:ObjectProperty, owl:FunctionalProperty, owl:InverseFunctionalProperty ;
+    rdfs:subPropertyOf mach:hasConnectionPoint ;
+    rdfs:label "has output area"@en ;
+    rdfs:comment "Relates a machine to its output area. The output area is a connection point of the machine. A machine has at most one output area."@en ;
+    rdfs:domain mach:Machine ; rdfs:range mach:OutputArea .
+
+#
+# Connections
+#
+mach:Connection a owl:Class ;
+    rdfs:label "connection"@en ;
+    rdfs:comment "A physical or logical link (a cable, a clip, a screw, a wire, a conveyor link) that goes from one connection point to another one. It has exactly one source and one target."@en .
+
+mach:Cable a owl:Class ;
+    rdfs:subClassOf mach:Connection ;
+    rdfs:label "cable"@en ;
+    rdfs:comment "A connection made of a cable."@en .
+
+mach:Clip a owl:Class ;
+    rdfs:subClassOf mach:Connection ;
+    rdfs:label "clip"@en ;
+    rdfs:comment "A connection made by a clip."@en .
+
+mach:ProductionLineConnection a owl:Class ;
+    rdfs:subClassOf mach:Connection,
+        [ a owl:Restriction ; owl:onProperty mach:connectsFrom ; owl:allValuesFrom mach:OutputArea ],
+        [ a owl:Restriction ; owl:onProperty mach:connectsTo ; owl:allValuesFrom mach:InputArea ] ;
+    rdfs:label "production line connection"@en ;
+    rdfs:comment "A connection between two consecutive machines of a production line: it goes from the output area of the first machine to the input area of the second one."@en .
+
+mach:connectsFrom a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "connects from"@en ;
+    rdfs:comment "Relates a connection to its source connection point. A connection has at most one source."@en ;
+    rdfs:domain mach:Connection ; rdfs:range mach:ConnectionPoint .
+
+mach:connectsTo a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "connects to"@en ;
+    rdfs:comment "Relates a connection to its target connection point. A connection has at most one target."@en ;
+    rdfs:domain mach:Connection ; rdfs:range mach:ConnectionPoint .
+
+mach:linksTo a owl:ObjectProperty, owl:IrreflexiveProperty ;
+    rdfs:label "links to"@en ;
+    rdfs:comment "A connection point is linked to another one when a connection goes from the first to the second. Deduced by a property chain. A connection point is never linked to itself."@en ;
+    rdfs:domain mach:ConnectionPoint ; rdfs:range mach:ConnectionPoint ;
+    owl:propertyChainAxiom ( [ owl:inverseOf mach:connectsFrom ] mach:connectsTo ) .
+
+mach:connectedWith a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "connected with"@en ;
+    rdfs:comment "Two systems are connected if a connection point of one is linked to a connection point of the other. Deduced by a property chain; symmetric."@en ;
+    rdfs:domain mach:System ; rdfs:range mach:System ;
+    owl:propertyChainAxiom ( mach:hasConnectionPoint mach:linksTo mach:connectionPointOf ) .
+
+#
+# Production lines
+#
+mach:hasDirectDownstream a owl:ObjectProperty, owl:AsymmetricProperty ;
+    rdfs:subPropertyOf mach:hasDownstream, mach:connectedWith ;
+    rdfs:label "has direct downstream"@en ;
+    rdfs:comment "The second machine comes immediately after the first one in a production line. It is deduced when a connection goes from the output area of the first machine to the input area of the second one. Conversely, when it is asserted without such a connection, the rule in machines-rules.rq creates the connection."@en ;
+    rdfs:domain mach:Machine ; rdfs:range mach:Machine ;
+    owl:propertyChainAxiom ( mach:hasOutputArea mach:linksTo mach:connectionPointOf ) .
+
+mach:hasDirectUpstream a owl:ObjectProperty, owl:AsymmetricProperty ;
+    owl:inverseOf mach:hasDirectDownstream ;
+    rdfs:subPropertyOf mach:hasUpstream ;
+    rdfs:label "has direct upstream"@en ;
+    rdfs:comment "The second machine comes immediately before the first one in a production line. Inverse of mach:hasDirectDownstream."@en .
+
+mach:hasDownstream a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:label "has downstream"@en ;
+    rdfs:comment "The second machine comes after the first one in a production line, directly or not. Transitive closure of mach:hasDirectDownstream. A machine must never be downstream of itself (a cycle in the line): this can be detected with the query in machines-rules.rq."@en ;
+    rdfs:domain mach:Machine ; rdfs:range mach:Machine .
+
+mach:hasUpstream a owl:ObjectProperty, owl:TransitiveProperty ;
+    owl:inverseOf mach:hasDownstream ;
+    rdfs:label "has upstream"@en ;
+    rdfs:comment "The second machine comes before the first one in a production line, directly or not. Inverse of mach:hasDownstream."@en .
+
+#
+# Composition and location
+#
+mach:hasComponent a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:label "has component"@en ;
+    rdfs:comment "Relates a system to a system it is made of (a conveyor and its motor, a station and its gripper). Transitive."@en ;
+    rdfs:domain mach:System ; rdfs:range mach:System .
+
+mach:componentOf a owl:ObjectProperty, owl:TransitiveProperty ;
+    owl:inverseOf mach:hasComponent ;
+    rdfs:label "component of"@en ;
+    rdfs:comment "Relates a system to a system it is a component of. Inverse of mach:hasComponent."@en .
+
+mach:locatedAt a owl:ObjectProperty ;
+    rdfs:label "located at"@en ;
+    rdfs:comment "The place where a system is located when it is not moving. It is deduced for the components of a system located at a place, and for all the places that contain that place (through rcc:partOf). It is not functional, since a system is at several nested places. The position of a mobile machine at a given time is given by its itineraries."@en ;
+    rdfs:domain mach:System ; rdfs:range places:Place ;
+    owl:propertyChainAxiom ( mach:componentOf mach:locatedAt ) ,
+        ( mach:locatedAt rcc:partOf ) .
+
+#
+# Functions
+#
+mach:Function a owl:Class ;
+    rdfs:label "function"@en ;
+    rdfs:comment "Something a system is able to do and that can be triggered to produce an action. A function is always present, while an action happens at a specific time (see the events module)."@en .
+
+mach:ProcessingFunction a owl:Class ;
+    rdfs:subClassOf mach:Function ;
+    rdfs:label "processing function"@en ;
+    rdfs:comment "A function that transforms products."@en .
+
+mach:AssemblyFunction a owl:Class ;
+    rdfs:subClassOf mach:ProcessingFunction ;
+    rdfs:label "assembly function"@en ;
+    rdfs:comment "A processing function that assembles parts into a product."@en .
+
+mach:TransportFunction a owl:Class ;
+    rdfs:subClassOf mach:Function ;
+    rdfs:label "transport function"@en ;
+    rdfs:comment "A function that moves products or tools from one connection point or place to another."@en .
+
+mach:StorageFunction a owl:Class ;
+    rdfs:subClassOf mach:Function ;
+    rdfs:label "storage function"@en ;
+    rdfs:comment "A function that keeps products or tools."@en .
+
+mach:specializes a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    rdfs:label "specializes"@en ;
+    rdfs:comment "The first function is a more specific version of the second one (screwing specializes assembling). Transitive and asymmetric."@en ;
+    rdfs:domain mach:Function ; rdfs:range mach:Function .
+
+mach:hasFunction a owl:ObjectProperty ;
+    rdfs:subPropertyOf mach:canPerform ;
+    rdfs:label "has function"@en ;
+    rdfs:comment "Relates a system to a function it was declared to have."@en ;
+    rdfs:domain mach:System ; rdfs:range mach:Function .
+
+mach:canPerform a owl:ObjectProperty ;
+    rdfs:label "can perform"@en ;
+    rdfs:comment "A system can perform a function if it has it, or has a more specific one, or one of its components can perform it. Deduced by property chains. Answers the competency question: what machines can do function F?"@en ;
+    rdfs:domain mach:System ; rdfs:range mach:Function ;
+    owl:propertyChainAxiom ( mach:hasFunction mach:specializes ) ,
+        ( mach:hasComponent mach:canPerform ) .

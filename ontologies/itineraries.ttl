@@ -14,7 +14,7 @@ itin: a owl:Ontology ;
     rdfs:comment "A module for itineraries. An itinerary is an ordered sequence of steps; each step is at a place during a time interval. It connects time (Allen intervals), space (places, RCC8) and the traveller who follows it. Rules deduce the places visited, the first and last places, the next place, and detect itineraries that cross (they use the same or overlapping places) and itineraries that overlap (they use the same or overlapping places at the same time), hence the travellers that are co-located. The overlap of steps needs one SPARQL rule, given in itineraries-rules.rq."@en ;
     dct:title "Itineraries ontology"@en ;
     dct:created "2026-12-15"^^xsd:date ;
-    dct:creator "TODO: names of the team members" .
+    dct:creator "William Trillo et Nathan Blanchard" .
 
 #
 # Classes
