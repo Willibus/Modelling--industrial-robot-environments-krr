@@ -1,0 +1,176 @@
+@prefix itin: <https://example.org/krr/itineraries#> .
+@prefix allen: <https://example.org/krr/allen#> .
+@prefix places: <https://example.org/krr/places#> .
+@prefix rcc: <https://example.org/krr/rcc8#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+itin: a owl:Ontology ;
+    owl:imports allen:, places: ;
+    rdfs:label "Itineraries ontology"@en ;
+    rdfs:comment "A module for itineraries. An itinerary is an ordered sequence of steps; each step is at a place during a time interval. It connects time (Allen intervals), space (places, RCC8) and the traveller who follows it. Rules deduce the places visited, the first and last places, the next place, and detect itineraries that cross (they use the same or overlapping places) and itineraries that overlap (they use the same or overlapping places at the same time), hence the travellers that are co-located. The overlap of steps needs one SPARQL rule, given in itineraries-rules.rq."@en ;
+    dct:title "Itineraries ontology"@en ;
+    dct:created "2026-12-15"^^xsd:date ;
+    dct:creator "TODO: names of the team members" .
+
+#
+# Classes
+#
+itin:Itinerary a owl:Class ;
+    rdfs:label "itinerary"@en ;
+    rdfs:comment "An ordered sequence of itinerary steps followed (or to be followed) by a traveller. It may have an overall time interval."@en ;
+    owl:disjointWith itin:ItineraryStep, itin:Traveller .
+
+itin:ItineraryStep a owl:Class ;
+    rdfs:label "itinerary step"@en ;
+    rdfs:comment "One stop of an itinerary: the traveller is at a place during a time interval. A step belongs to exactly one itinerary."@en ;
+    owl:disjointWith itin:Traveller .
+
+itin:Traveller a owl:Class ;
+    rdfs:label "traveller"@en ;
+    rdfs:comment "Any entity that moves along itineraries: a mobile robot, an automated vehicle, a person. In the machines module, mobile machines should be declared sub-classes of this class (for example: mont:MobileMachine rdfs:subClassOf itin:Traveller)."@en .
+
+#
+# Structure of an itinerary
+#
+itin:hasStep a owl:ObjectProperty ;
+    rdfs:label "has step"@en ;
+    rdfs:comment "Relates an itinerary to one of its steps."@en ;
+    rdfs:domain itin:Itinerary ; rdfs:range itin:ItineraryStep .
+
+itin:stepOf a owl:ObjectProperty, owl:FunctionalProperty ;
+    owl:inverseOf itin:hasStep ;
+    rdfs:label "step of"@en ;
+    rdfs:comment "Relates a step to the itinerary it belongs to. Functional: a step belongs to at most one itinerary."@en .
+
+itin:hasFirstStep a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:subPropertyOf itin:hasStep ;
+    rdfs:label "has first step"@en ;
+    rdfs:comment "Relates an itinerary to its first step."@en .
+
+itin:hasLastStep a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:subPropertyOf itin:hasStep ;
+    rdfs:label "has last step"@en ;
+    rdfs:comment "Relates an itinerary to its last step."@en .
+
+itin:nextStep a owl:ObjectProperty, owl:FunctionalProperty, owl:InverseFunctionalProperty, owl:AsymmetricProperty ;
+    rdfs:subPropertyOf itin:laterStep ;
+    rdfs:label "next step"@en ;
+    rdfs:comment "Relates a step to the step that immediately follows it in the itinerary. Each step has at most one next step and at most one previous step, and a step is never its own next step."@en ;
+    rdfs:domain itin:ItineraryStep ; rdfs:range itin:ItineraryStep .
+
+itin:laterStep a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    rdfs:label "later step"@en ;
+    rdfs:comment "Relates a step to any step that comes after it in the itinerary (transitive closure of itin:nextStep). Asymmetric: an itinerary cannot loop back in its step order."@en ;
+    rdfs:domain itin:ItineraryStep ; rdfs:range itin:ItineraryStep .
+
+itin:stepIndex a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "step index"@en ;
+    rdfs:comment "The position of a step in its itinerary (1 for the first one). Convenient to sort steps in queries."@en ;
+    rdfs:domain itin:ItineraryStep ; rdfs:range xsd:positiveInteger .
+
+#
+# Space and time of an itinerary
+#
+itin:atPlace a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "at place"@en ;
+    rdfs:comment "The place where the traveller is during a step. A step is at exactly one place."@en ;
+    rdfs:domain itin:ItineraryStep ; rdfs:range places:Place .
+
+itin:placeOfStep a owl:ObjectProperty ;
+    owl:inverseOf itin:atPlace ;
+    rdfs:label "place of step"@en ;
+    rdfs:comment "Relates a place to the steps that take place there. Inverse of itin:atPlace."@en .
+
+itin:hasStepTime a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has step time"@en ;
+    rdfs:comment "The time interval during which the traveller stays at the place of a step."@en ;
+    rdfs:domain itin:ItineraryStep ; rdfs:range allen:Interval .
+
+itin:hasTime a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has time"@en ;
+    rdfs:comment "The time interval covered by the whole itinerary. The time of each step is expected to be during, starting, finishing or equal to it."@en ;
+    rdfs:domain itin:Itinerary ; rdfs:range allen:Interval .
+
+#
+# Travellers
+#
+itin:hasTraveller a owl:ObjectProperty ;
+    rdfs:label "has traveller"@en ;
+    rdfs:comment "Relates an itinerary to the traveller that follows it."@en ;
+    rdfs:domain itin:Itinerary ; rdfs:range itin:Traveller .
+
+itin:followsItinerary a owl:ObjectProperty ;
+    owl:inverseOf itin:hasTraveller ;
+    rdfs:label "follows itinerary"@en ;
+    rdfs:comment "Relates a traveller to an itinerary it follows. Inverse of itin:hasTraveller."@en .
+
+#
+# Deduced places (chains)
+#
+itin:visitsPlace a owl:ObjectProperty ;
+    rdfs:label "visits place"@en ;
+    rdfs:comment "An itinerary visits a place if one of its steps is at that place."@en ;
+    rdfs:domain itin:Itinerary ; rdfs:range places:Place ;
+    owl:propertyChainAxiom ( itin:hasStep itin:atPlace ) .
+
+itin:hasVisited a owl:ObjectProperty ;
+    rdfs:label "has visited"@en ;
+    rdfs:comment "A traveller has visited a place if an itinerary it follows visits that place."@en ;
+    rdfs:domain itin:Traveller ; rdfs:range places:Place ;
+    owl:propertyChainAxiom ( itin:followsItinerary itin:visitsPlace ) .
+
+itin:hasStartPlace a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has start place"@en ;
+    rdfs:comment "The place of the first step of an itinerary."@en ;
+    rdfs:subPropertyOf itin:visitsPlace ;
+    owl:propertyChainAxiom ( itin:hasFirstStep itin:atPlace ) .
+
+itin:hasEndPlace a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has end place"@en ;
+    rdfs:comment "The place of the last step of an itinerary."@en ;
+    rdfs:subPropertyOf itin:visitsPlace ;
+    owl:propertyChainAxiom ( itin:hasLastStep itin:atPlace ) .
+
+itin:nextPlace a owl:ObjectProperty ;
+    rdfs:label "next place"@en ;
+    rdfs:comment "A place is followed by another place when a step at the first place is immediately followed by a step at the second place. It gives the sequence of places of a move."@en ;
+    rdfs:domain places:Place ; rdfs:range places:Place ;
+    owl:propertyChainAxiom ( itin:placeOfStep itin:nextStep itin:atPlace ) .
+
+#
+# Crossing and overlapping of itineraries
+#
+itin:sharesPlaceWith a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:subPropertyOf itin:crosses ;
+    rdfs:label "shares place with"@en ;
+    rdfs:comment "Two itineraries have a step at exactly the same place, whatever the time. Deduced by a property chain. Because of the chain, every itinerary with a step trivially shares a place with itself."@en ;
+    rdfs:domain itin:Itinerary ; rdfs:range itin:Itinerary ;
+    owl:propertyChainAxiom ( itin:hasStep itin:atPlace itin:placeOfStep itin:stepOf ) .
+
+itin:crosses a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "crosses"@en ;
+    rdfs:comment "Two itineraries cross each other if they have steps at the same place or at places that overlap (rcc:overlaps: partial overlap, one inside the other, or equal), whatever the time. The paths cross, but the travellers may never meet. Deduced by a property chain using RCC8. Reflexive for any itinerary with a step."@en ;
+    rdfs:domain itin:Itinerary ; rdfs:range itin:Itinerary ;
+    owl:propertyChainAxiom ( itin:hasStep itin:atPlace rcc:overlaps itin:placeOfStep itin:stepOf ) .
+
+itin:cooccursWith a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "co-occurs with"@en ;
+    rdfs:comment "Two steps of different itineraries are at the same place, or at overlapping places, during time intervals that share some time. Computed by the SPARQL rule in itineraries-rules.rq, because it needs the conjunction of a spatial and a temporal condition (not possible in an OWL property chain)."@en ;
+    rdfs:domain itin:ItineraryStep ; rdfs:range itin:ItineraryStep .
+
+itin:overlapsWith a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:subPropertyOf itin:crosses ;
+    rdfs:label "overlaps with"@en ;
+    rdfs:comment "Two itineraries overlap if a step of the first co-occurs with a step of the second: they are in the same place or in overlapping places at the same time, which is a risk of collision. It implies itin:crosses. Deduced by a property chain from itin:cooccursWith."@en ;
+    rdfs:domain itin:Itinerary ; rdfs:range itin:Itinerary ;
+    owl:propertyChainAxiom ( itin:stepOf itin:cooccursWith itin:hasStep ) .
+
+itin:coLocatedWith a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "co-located with"@en ;
+    rdfs:comment "Two travellers are or were at the same place (or overlapping places) at the same time, i.e. they follow overlapping itineraries. Deduced by a property chain. Answers the competency question on robots located at the same place at the same time."@en ;
+    rdfs:domain itin:Traveller ; rdfs:range itin:Traveller ;
+    owl:propertyChainAxiom ( itin:followsItinerary itin:overlapsWith itin:hasTraveller ) .
