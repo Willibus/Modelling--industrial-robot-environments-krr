@@ -1,0 +1,186 @@
+@prefix ev: <https://example.org/krr/events#> .
+@prefix allen: <https://example.org/krr/allen#> .
+@prefix itin: <https://example.org/krr/itineraries#> .
+@prefix mach: <https://example.org/krr/machines#> .
+@prefix places: <https://example.org/krr/places#> .
+@prefix rcc: <https://example.org/krr/rcc8#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ev: a owl:Ontology ;
+    owl:imports allen:, places:, rcc:, itin:, mach: ;
+    rdfs:label "Events and actions ontology"@en ;
+    rdfs:comment "A module for events and actions. An event happens during a time interval (Allen), at a place (RCC8) and involves things. An action is an event with an agent that may use tools and functions and has pre-conditions and post-conditions, expressed as states that hold during an interval. Events are organised in a hierarchy. Rules deduce the temporal order of events (before, within, concurrent) from the Allen relations between their intervals, the places where they occur (including enclosing places), and the time, places and participants of move events from their itinerary. Some constraints are expressed as disjoint properties, so that contradictory data makes the graph inconsistent. Checks that need a conjunction (unmet pre-conditions, an agent doing two things at once) are given in events-rules.rq."@en ;
+    dct:title "Events and actions ontology"@en ;
+    dct:created "2026-12-15"^^xsd:date ;
+    dct:creator "William Trillo, Nathan Blanchard" .
+
+#
+# Events, actions and states
+#
+ev:Event a owl:Class ;
+    rdfs:label "event"@en ;
+    rdfs:comment "Something that happens during a time interval, at one or more places, and that involves things. The exact interval may be unknown: the order of events can be stated directly (ev:happensBefore, ev:occursWithin, ...)."@en ;
+    owl:disjointWith ev:State .
+
+ev:Action a owl:Class ;
+    rdfs:subClassOf ev:Event ;
+    rdfs:label "action"@en ;
+    rdfs:comment "An event that has an agent and usually changes the environment. It can use tools, trigger a function, require states to hold before (pre-conditions) and cause states to hold after (post-conditions)."@en .
+
+ev:ProductionEvent a owl:Class ;
+    rdfs:subClassOf ev:Event ;
+    rdfs:label "production event"@en ;
+    rdfs:comment "An event in which a machine of a production line processes, assembles or delivers a product."@en .
+
+ev:MoveEvent a owl:Class ;
+    rdfs:subClassOf ev:Event ;
+    rdfs:label "move event"@en ;
+    rdfs:comment "An event in which something moves along an itinerary. Everything that has an itinerary (ev:hasItinerary) is deduced to be a move event. The robots module can declare its move actions as sub-classes of it (rob:MoveAction rdfs:subClassOf ev:MoveEvent)."@en .
+
+ev:State a owl:Class ;
+    rdfs:label "state"@en ;
+    rdfs:comment "A condition that holds during a time interval (for example: a robot holds an object, a tool is at a place). States are the pre-conditions and the post-conditions of actions. A state is not an event."@en .
+
+#
+# Time, place and participants of events
+#
+ev:hasTime a owl:ObjectProperty ;
+    rdfs:label "has time"@en ;
+    rdfs:comment "The time interval during which an event happens. For a move event it is deduced from the time of its itinerary."@en ;
+    rdfs:domain ev:Event ; rdfs:range allen:Interval .
+
+ev:timeOf a owl:ObjectProperty ;
+    owl:inverseOf ev:hasTime ;
+    rdfs:label "time of"@en ;
+    rdfs:comment "Relates a time interval to an event that happens during it. Inverse of ev:hasTime."@en .
+
+ev:occursAt a owl:ObjectProperty ;
+    rdfs:label "occurs at"@en ;
+    rdfs:comment "A place where an event occurs. If an event occurs at a place, it also occurs at every place that contains it (through rcc:partOf). For a move event it occurs at all the places visited by its itinerary."@en ;
+    rdfs:domain ev:Event ; rdfs:range places:Place ;
+    owl:propertyChainAxiom ( ev:occursAt rcc:partOf ) .
+
+ev:involves a owl:ObjectProperty ;
+    rdfs:label "involves"@en ;
+    rdfs:comment "Relates an event to something that takes part in it (an agent, a tool, an object, a machine)."@en ;
+    rdfs:domain ev:Event .
+
+ev:agent a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:subPropertyOf ev:involves ;
+    rdfs:label "agent"@en ;
+    rdfs:comment "The actor that performs an action. An action has at most one agent."@en ;
+    rdfs:domain ev:Action .
+
+ev:performs a owl:ObjectProperty, owl:InverseFunctionalProperty ;
+    owl:inverseOf ev:agent ;
+    rdfs:label "performs"@en ;
+    rdfs:comment "Relates an agent to an action it performs. Inverse of ev:agent."@en ;
+    rdfs:range ev:Action .
+
+ev:usesTool a owl:ObjectProperty ;
+    rdfs:subPropertyOf ev:involves ;
+    rdfs:label "uses tool"@en ;
+    rdfs:comment "Relates an action to a tool used to perform it."@en ;
+    rdfs:domain ev:Action ; rdfs:range mach:Tool .
+
+ev:performsFunction a owl:ObjectProperty ;
+    rdfs:subPropertyOf ev:involves ;
+    rdfs:label "performs function"@en ;
+    rdfs:comment "Relates an action to the function whose use triggered it. The function always exists, the action happens at a given time. The agent is expected to be able to perform the function (mach:canPerform): see the check in events-rules.rq."@en ;
+    rdfs:domain ev:Action ; rdfs:range mach:Function .
+
+#
+# Order of events (deduced from Allen relations between their intervals)
+#
+ev:happensBefore a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    rdfs:label "happens before"@en ;
+    rdfs:comment "The first event ends before the second one starts, or exactly when it starts. It is deduced when the interval of the first event is allen:before or allen:meets the interval of the second one. It can also be asserted when the intervals are unknown. A strict order: transitive and asymmetric, so a cycle of events makes the data inconsistent. It is disjoint from ev:concurrentWith. Answers the competency question: what events happened before the robot moved to place P?"@en ;
+    rdfs:domain ev:Event ; rdfs:range ev:Event ;
+    owl:propertyChainAxiom ( ev:hasTime allen:before ev:timeOf ) ,
+        ( ev:hasTime allen:meets ev:timeOf ) ;
+    owl:propertyDisjointWith ev:concurrentWith .
+
+ev:happensAfter a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    owl:inverseOf ev:happensBefore ;
+    rdfs:label "happens after"@en ;
+    rdfs:comment "The first event starts after the second one ended, or exactly when it ended. Inverse of ev:happensBefore."@en ;
+    rdfs:domain ev:Event ; rdfs:range ev:Event .
+
+ev:occursWithin a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    rdfs:label "occurs within"@en ;
+    rdfs:comment "The first event happens inside the time of the second one: its interval is allen:during, allen:starts or allen:finishes the interval of the second one (it may share its start or its end). Transitive and asymmetric."@en ;
+    rdfs:domain ev:Event ; rdfs:range ev:Event ;
+    owl:propertyChainAxiom ( ev:hasTime allen:during ev:timeOf ) ,
+        ( ev:hasTime allen:starts ev:timeOf ) ,
+        ( ev:hasTime allen:finishes ev:timeOf ) .
+
+ev:includesEvent a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    owl:inverseOf ev:occursWithin ;
+    rdfs:label "includes event"@en ;
+    rdfs:comment "The second event happens inside the time of the first one. Inverse of ev:occursWithin."@en ;
+    rdfs:domain ev:Event ; rdfs:range ev:Event .
+
+ev:concurrentWith a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "concurrent with"@en ;
+    rdfs:comment "The intervals of the two events share some time: they are equal, or related by allen:overlaps, starts, during, finishes (or their inverses). Deduced from the Allen relation allen:intersects. Symmetric. It is disjoint from ev:happensBefore."@en ;
+    rdfs:domain ev:Event ; rdfs:range ev:Event ;
+    owl:propertyChainAxiom ( ev:hasTime allen:intersects ev:timeOf ) .
+
+ev:causes a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    rdfs:label "causes"@en ;
+    rdfs:comment "The first event causes the second one. A cause can not happen after its effect: ev:causes is disjoint from ev:happensAfter, so data where the effect is before its cause is inconsistent."@en ;
+    rdfs:domain ev:Event ; rdfs:range ev:Event ;
+    owl:propertyDisjointWith ev:happensAfter .
+
+ev:causedBy a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    owl:inverseOf ev:causes ;
+    rdfs:label "caused by"@en ;
+    rdfs:comment "The first event is the effect of the second one. Inverse of ev:causes."@en ;
+    rdfs:domain ev:Event ; rdfs:range ev:Event .
+
+#
+# Pre-conditions and post-conditions
+#
+ev:holdsDuring a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "holds during"@en ;
+    rdfs:comment "The time interval during which a state holds."@en ;
+    rdfs:domain ev:State ; rdfs:range allen:Interval .
+
+ev:stateSubject a owl:ObjectProperty ;
+    rdfs:label "state subject"@en ;
+    rdfs:comment "The thing the state is about (the robot that holds an object, the tool that is at a place)."@en ;
+    rdfs:domain ev:State .
+
+ev:hasPrecondition a owl:ObjectProperty ;
+    rdfs:label "has precondition"@en ;
+    rdfs:comment "A state that must hold when the action starts. The Allen relation between the interval of the state and the one of the action is checked in events-rules.rq."@en ;
+    rdfs:domain ev:Action ; rdfs:range ev:State .
+
+ev:hasPostcondition a owl:ObjectProperty ;
+    rdfs:label "has postcondition"@en ;
+    rdfs:comment "A state that holds from the end of the action: the consequence of the action on its environment."@en ;
+    rdfs:domain ev:Action ; rdfs:range ev:State .
+
+ev:postconditionOf a owl:ObjectProperty ;
+    owl:inverseOf ev:hasPostcondition ;
+    rdfs:label "postcondition of"@en ;
+    rdfs:comment "Relates a state to the action that causes it. Inverse of ev:hasPostcondition."@en .
+
+#
+# Move events and itineraries
+#
+ev:hasItinerary a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has itinerary"@en ;
+    rdfs:comment "The itinerary followed during a move event. It gives the sequence of places visited, the traveller and the time of the move: the event gets the time (ev:hasTime), the places (ev:occursAt) and the traveller (ev:involves) of its itinerary. Answers the competency question on the sequence of places visited during a move event."@en ;
+    rdfs:domain ev:MoveEvent ; rdfs:range itin:Itinerary ;
+    owl:propertyChainAxiom ( ev:hasItinerary itin:hasTime ) .
+
+ev:hasItinerary rdfs:subPropertyOf ev:involves .
+
+ev:occursAt owl:propertyChainAxiom ( ev:hasItinerary itin:visitsPlace ) .
+ev:involves owl:propertyChainAxiom ( ev:hasItinerary itin:hasTraveller ) .
+ev:hasTime owl:propertyChainAxiom ( ev:hasItinerary itin:hasTime ) .
