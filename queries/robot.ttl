@@ -1,0 +1,134 @@
+@prefix rob:   <https://example.org/krr/robots#> .
+@prefix mach:  <https://example.org/krr/machines#> .
+@prefix cap:   <http://purl.org/capability/ontology/> .
+@prefix ev:    <https://example.org/krr/events#> .
+@prefix place: <https://example.org/krr/places#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dct:   <http://purl.org/dc/terms/> .
+
+
+
+rob: a owl:Ontology ;
+    rdfs:label "Robots ontology"@en ;
+    rdfs:comment "Robots that can pick, release and move, and the actions they perform."@en ;
+    dct:title "Robots module"@en ;
+    owl:imports mach: .
+
+# =====================================================================
+# 1. Robot types
+# =====================================================================
+
+rob:Robot a owl:Class ;
+    rdfs:subClassOf mach:Machine ;
+    rdfs:label "robot"@en ;
+    rdfs:comment "A machine that can act autonomously on its environment."@en .
+
+rob:PickingRobot a owl:Class ;
+    rdfs:subClassOf rob:Robot ;
+    rdfs:label "picking robot"@en ;
+    rdfs:comment "A robot able to pick objects. Any robot having a picking capability is classified here."@en .
+
+rob:MovingRobot a owl:Class ;
+    rdfs:subClassOf rob:Robot ;
+    rdfs:label "moving robot"@en ;
+    rdfs:comment "A robot able to move from one place to another. Any robot having a moving capability is classified here."@en .
+
+rob:MobileManipulator a owl:Class ;
+    rdfs:subClassOf rob:PickingRobot , rob:MovingRobot ;
+    rdfs:label "mobile manipulator"@en ;
+    rdfs:comment "A robot that can both move and pick objects."@en .
+
+# Classification by capability (existential restriction in SUBCLASS position: allowed in OWL 2 RL)
+[ a owl:Restriction ;
+  owl:onProperty cap:hasCapability ;
+  owl:someValuesFrom mach:PickingCapability ] rdfs:subClassOf rob:PickingRobot .
+
+[ a owl:Restriction ;
+  owl:onProperty cap:hasCapability ;
+  owl:someValuesFrom mach:MovingCapability ] rdfs:subClassOf rob:MovingRobot .
+
+# =====================================================================
+# 2. Holding state
+# =====================================================================
+
+rob:holds a owl:ObjectProperty , owl:InverseFunctionalProperty ;
+    rdfs:domain rob:PickingRobot ;
+    rdfs:range mach:PhysicalObject ;
+    owl:inverseOf rob:heldBy ;
+    rdfs:label "holds"@en ;
+    rdfs:comment "The robot has picked the object and has not released it yet. Inverse functional: an object is held by at most one robot (a held object cannot be picked again)."@en .
+
+rob:heldBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "held by"@en ;
+    rdfs:comment "Inverse of holds."@en .
+
+# A robot cannot hold itself
+rob:holds a owl:IrreflexiveProperty .
+
+# =====================================================================
+# 3. Actions performed by robots
+# =====================================================================
+
+rob:RobotAction a owl:Class ;
+    rdfs:subClassOf ev:Action ;
+    rdfs:label "robot action"@en ;
+    rdfs:comment "An action whose agent is a robot."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+        owl:onProperty ev:agent ;
+        owl:allValuesFrom rob:Robot ] .
+
+rob:PickAction a owl:Class ;
+    rdfs:subClassOf rob:RobotAction ;
+    rdfs:label "pick action"@en ;
+    rdfs:comment "A robot picks an object. Pre-conditions (in rules.pie): the robot is at the object's place and the object is not held."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+        owl:onProperty ev:agent ;
+        owl:allValuesFrom rob:PickingRobot ] .
+
+rob:ReleaseAction a owl:Class ;
+    rdfs:subClassOf rob:RobotAction ;
+    rdfs:label "release action"@en ;
+    rdfs:comment "A robot releases an object. Pre-condition (in rules.pie): the robot has picked it and not released it since."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+        owl:onProperty ev:agent ;
+        owl:allValuesFrom rob:PickingRobot ] .
+
+rob:MoveAction a owl:Class ;
+    rdfs:subClassOf rob:RobotAction ;
+    rdfs:label "move action"@en ;
+    rdfs:comment "A moving robot goes from a starting place to a destination. Objects it holds go with it (rules.pie)."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+        owl:onProperty ev:agent ;
+        owl:allValuesFrom rob:MovingRobot ] .
+
+rob:PickAction owl:disjointWith rob:ReleaseAction , rob:MoveAction .
+rob:ReleaseAction owl:disjointWith rob:MoveAction .
+
+rob:pickedObject a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain rob:PickAction ;
+    rdfs:range mach:PhysicalObject ;
+    rdfs:label "picked object"@en ;
+    rdfs:comment "The object picked by a pick action."@en .
+
+rob:releasedObject a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain rob:ReleaseAction ;
+    rdfs:range mach:PhysicalObject ;
+    rdfs:label "released object"@en ;
+    rdfs:comment "The object released by a release action."@en .
+
+rob:fromPlace a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain rob:MoveAction ;
+    rdfs:range place:Place ;
+    rdfs:label "from place"@en ;
+    rdfs:comment "The place where the move starts: the robot is there at the start of the move."@en .
+
+rob:toPlace a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain rob:MoveAction ;
+    rdfs:range place:Place ;
+    rdfs:label "to place"@en ;
+    rdfs:comment "The destination of the move: the robot is there at the end of the move."@en .
+
+rob:pickedObject rdfs:subPropertyOf ev:involves .
+rob:releasedObject rdfs:subPropertyOf ev:involves .
