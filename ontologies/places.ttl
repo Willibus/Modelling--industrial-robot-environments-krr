@@ -1,0 +1,93 @@
+@prefix places: <https://example.org/krr/places#> .
+@prefix rcc: <https://example.org/krr/rcc8#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+places: a owl:Ontology ;
+    owl:imports rcc: ;
+    rdfs:label "Places ontology"@en ;
+    rdfs:comment "A module for places. Places are regions of space (rcc:Region), organised in an industry-oriented hierarchy (facilities such as warehouses and logistics platforms, and zones inside them). Places inherit all RCC8 relations, and add the subpart relation and the location of things in places, with propagation of the location to the enclosing places."@en ;
+    dct:title "Places ontology"@en ;
+    dct:created "2026-12-15"^^xsd:date ;
+    dct:creator "TODO: names of the team members" .
+
+#
+# Classes
+#
+places:Place a owl:Class ;
+    rdfs:subClassOf rcc:Region ;
+    rdfs:label "place"@en ;
+    rdfs:comment "A region of space where things can be located and where events happen. Every place is an RCC region, so every RCC8 relation can be asserted between places."@en .
+
+places:Facility a owl:Class ;
+    rdfs:subClassOf places:Place ;
+    rdfs:label "facility"@en ;
+    rdfs:comment "A place built or arranged to host an industrial or logistic activity (a factory, a warehouse, a logistics platform, etc.)."@en ;
+    owl:disjointWith places:Zone .
+
+places:Factory a owl:Class ;
+    rdfs:subClassOf places:Facility ;
+    rdfs:label "factory"@en ;
+    rdfs:comment "A facility where products are manufactured, for example the IT'm Factory."@en .
+
+places:Warehouse a owl:Class ;
+    rdfs:subClassOf places:Facility ;
+    rdfs:label "warehouse"@en ;
+    rdfs:comment "A facility used to store goods for a long period."@en ;
+    owl:disjointWith places:LogisticsPlatform .
+
+places:LogisticsPlatform a owl:Class ;
+    rdfs:subClassOf places:Facility ;
+    rdfs:label "logistics platform"@en ;
+    rdfs:comment "A facility where goods are received, sorted, consolidated and shipped again, with little or no storage. It is distinct from a warehouse."@en .
+
+places:Zone a owl:Class ;
+    rdfs:subClassOf places:Place ;
+    rdfs:label "zone"@en ;
+    rdfs:comment "A subdivision of a facility, defined by its function (a workstation, a corridor, a storage rack area, etc.)."@en .
+
+places:Workstation a owl:Class ;
+    rdfs:subClassOf places:Zone ;
+    rdfs:label "workstation"@en ;
+    rdfs:comment "A zone where a machine operates or where an operation is performed."@en ;
+    owl:disjointWith places:Corridor .
+
+places:Corridor a owl:Class ;
+    rdfs:subClassOf places:Zone ;
+    rdfs:label "corridor"@en ;
+    rdfs:comment "A zone whose function is to let moving entities (robots, people) go from one place to another."@en .
+
+#
+# Properties
+#
+places:subpartOf a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:subPropertyOf rcc:properPartOf ;
+    rdfs:label "subpart of"@en ;
+    rdfs:comment "The first place is a proper subpart of the second one (for example, a workstation is a subpart of a factory, Saint-Etienne is a subpart of the Loire department). It implies rcc:properPartOf, and therefore the RCC8 compositions apply to it."@en ;
+    rdfs:domain places:Place ; rdfs:range places:Place .
+
+places:hasSubpart a owl:ObjectProperty ;
+    owl:inverseOf places:subpartOf ;
+    rdfs:label "has subpart"@en ;
+    rdfs:comment "The first place has the second one as a proper subpart. Inverse of places:subpartOf."@en .
+
+places:adjacentTo a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:subPropertyOf rcc:ec ;
+    rdfs:label "adjacent to"@en ;
+    rdfs:comment "The two places touch each other along their boundaries without sharing any interior (for example two neighbouring workstations). It implies rcc:ec, hence rcc:connectedTo, but excludes any overlap."@en ;
+    rdfs:domain places:Place ; rdfs:range places:Place .
+
+places:locatedIn a owl:ObjectProperty ;
+    rdfs:label "located in"@en ;
+    rdfs:comment "A thing (machine, tool, product, etc.) is located in a place. The location propagates upwards: if a thing is located in a place, it is also located in every place that strictly includes it (chain with rcc:properPartOf, which covers places:subpartOf). This is the static location; the dynamic location of moving entities is given by itineraries."@en ;
+    rdfs:range places:Place ;
+    owl:propertyChainAxiom ( places:locatedIn rcc:properPartOf ) .
+
+places:contains a owl:ObjectProperty ;
+    owl:inverseOf places:locatedIn ;
+    rdfs:label "contains"@en ;
+    rdfs:comment "A place contains a thing, i.e. the thing is located in the place. Inverse of places:locatedIn. Used to answer which tools are in a place."@en ;
+    rdfs:domain places:Place .
