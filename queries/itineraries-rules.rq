@@ -1,0 +1,19 @@
+# Deduces itin:cooccursWith between steps of different itineraries:
+# same place (or places that overlap in the sense of RCC8) AND time intervals
+# that share some time (Allen: equal, or allen:intersects).
+# To run once in GraphDB (SPARQL Update) after loading all modules and the data,
+# and after allen-rules.rq. The OWL2-RL reasoner then deduces itin:overlapsWith
+# and itin:coLocatedWith from it.
+PREFIX itin: <https://example.org/krr/itineraries#>
+PREFIX allen: <https://example.org/krr/allen#>
+PREFIX rcc: <https://example.org/krr/rcc8#>
+
+INSERT { ?s1 itin:cooccursWith ?s2 }
+WHERE {
+  ?s1 itin:atPlace ?p1 ; itin:hasStepTime ?t1 .
+  ?s2 itin:atPlace ?p2 ; itin:hasStepTime ?t2 .
+  FILTER (?s1 != ?s2)
+  FILTER NOT EXISTS { ?i itin:hasStep ?s1 , ?s2 }
+  FILTER (?p1 = ?p2 || EXISTS { ?p1 rcc:overlaps ?p2 })
+  FILTER (?t1 = ?t2 || EXISTS { ?t1 allen:intersects ?t2 })
+}

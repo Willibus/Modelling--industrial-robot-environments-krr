@@ -1,0 +1,194 @@
+@prefix rcc: <https://example.org/krr/rcc8#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+rcc: a owl:Ontology ;
+    rdfs:label "RCC8 ontology"@en ;
+    rdfs:comment "A module for space. It defines regions and the eight jointly exhaustive and pairwise disjoint topological relations of the Region Connection Calculus (RCC8), with inverses, symmetry, transitivity, mutual disjointness, generic relations (connected, overlaps, part of) and all the compositions that have a unique result. Compositions with several possible results are listed in comments at the end of the file."@en ;
+    dct:title "RCC8 ontology"@en ;
+    dct:created "2026-12-15"^^xsd:date ;
+    dct:creator "William Trillo et Nathan Blanchard" .
+
+rcc:Region a owl:Class ;
+    rdfs:label "region"@en ;
+    rdfs:comment "A continuous extent of space. Mathematically, given a topological space, this concept corresponds to a compact subspace with finite diameter and non-empty interior."@en .
+
+#
+# Generic relations (unions of RCC8 relations)
+#
+rcc:connectedTo a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "connected to"@en ;
+    rdfs:comment "The two regions have at least one point in common (boundary or interior). It is deduced from every RCC8 relation except rcc:dc."@en ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+rcc:overlaps a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "overlaps"@en ;
+    rdfs:comment "The two regions share some interior (a part of non-zero extent). It is deduced from rcc:po, rcc:tpp, rcc:tppi, rcc:ntpp, rcc:ntppi and rcc:eq, but not from rcc:ec (which only share boundary points). It is used to detect that two itineraries use overlapping places."@en ;
+    rdfs:subPropertyOf rcc:connectedTo ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+rcc:partOf a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:label "part of"@en ;
+    rdfs:comment "The first region is included in the second one (possibly equal to it). Deduced from rcc:tpp, rcc:ntpp and rcc:eq."@en ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+rcc:hasPart a owl:ObjectProperty ;
+    owl:inverseOf rcc:partOf ;
+    rdfs:label "has part"@en ;
+    rdfs:comment "The first region includes the second one (possibly equal to it). Inverse of rcc:partOf."@en .
+
+rcc:properPartOf a owl:ObjectProperty, owl:TransitiveProperty, owl:AsymmetricProperty ;
+    rdfs:label "proper part of"@en ;
+    rdfs:comment "The first region is included in the second one and is different from it. Deduced from rcc:tpp and rcc:ntpp. Being a strict order, it is transitive and asymmetric (a region is never a proper part of itself)."@en ;
+    rdfs:subPropertyOf rcc:partOf ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+rcc:hasProperPart a owl:ObjectProperty ;
+    owl:inverseOf rcc:properPartOf ;
+    rdfs:label "has proper part"@en ;
+    rdfs:comment "The first region strictly includes the second one. Inverse of rcc:properPartOf."@en .
+
+#
+# The eight RCC8 relations
+#
+
+rcc:dc a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "disconnected"@en ;
+    rdfs:comment "The two regions are completely disconnected: they have no point in common, not even on their boundaries."@en ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+
+rcc:ec a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "externally connected"@en ;
+    rdfs:comment "The two regions are externally connected: their boundaries touch, but their interiors are disjoint."@en ;
+    rdfs:subPropertyOf rcc:connectedTo ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+
+rcc:po a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "partially overlapping"@en ;
+    rdfs:comment "The two regions partially overlap: they share some interior, but neither is part of the other."@en ;
+    rdfs:subPropertyOf rcc:overlaps ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+
+rcc:eq a owl:ObjectProperty, owl:SymmetricProperty, owl:TransitiveProperty ;
+    rdfs:label "equal"@en ;
+    rdfs:comment "The two regions are equal: they have exactly the same spatial extent."@en ;
+    rdfs:subPropertyOf rcc:overlaps, rcc:partOf ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+
+rcc:tpp a owl:ObjectProperty ;
+    rdfs:label "tangential proper part"@en ;
+    rdfs:comment "Tangential proper part: the first region is strictly inside the second one and their boundaries touch from the inside."@en ;
+    rdfs:subPropertyOf rcc:overlaps, rcc:properPartOf ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+
+rcc:tppi a owl:ObjectProperty ;
+    owl:inverseOf rcc:tpp ;
+    rdfs:label "tangential proper part inverse"@en ;
+    rdfs:comment "Tangential proper part inverse: the first region strictly contains the second one, and the boundary of the second touches the boundary of the first from the inside. Inverse of rcc:tpp."@en ;
+    rdfs:subPropertyOf rcc:overlaps ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+
+rcc:ntpp a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:label "non-tangential proper part"@en ;
+    rdfs:comment "Non-tangential proper part: the first region is strictly inside the second one and their boundaries do not touch."@en ;
+    rdfs:subPropertyOf rcc:overlaps, rcc:properPartOf ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+
+rcc:ntppi a owl:ObjectProperty, owl:TransitiveProperty ;
+    owl:inverseOf rcc:ntpp ;
+    rdfs:label "non-tangential proper part inverse"@en ;
+    rdfs:comment "Non-tangential proper part inverse: the first region strictly contains the second one and their boundaries do not touch. Inverse of rcc:ntpp."@en ;
+    rdfs:subPropertyOf rcc:overlaps ;
+    rdfs:domain rcc:Region ; rdfs:range rcc:Region .
+
+# Note: rcc:tppi and rcc:ntppi are also sub-properties of rcc:hasPart / rcc:hasProperPart
+# because they are the inverses of rcc:tpp and rcc:ntpp.
+
+#
+# Jointly exhaustive and pairwise disjoint (JEPD): two regions are related
+# by exactly one RCC8 relation.
+#
+[] a owl:AllDisjointProperties ;
+    owl:members (rcc:dc rcc:ec rcc:po rcc:eq rcc:tpp rcc:tppi rcc:ntpp rcc:ntppi) .
+
+#
+# Compositions with a unique result, as property chains: if X r1 Y and Y r2 Z then X r Z.
+# (r o r = r for transitive relations is already given by owl:TransitiveProperty)
+#
+
+rcc:dc owl:propertyChainAxiom ( rcc:dc rcc:eq ) .
+rcc:dc owl:propertyChainAxiom ( rcc:dc rcc:tppi ) .
+rcc:dc owl:propertyChainAxiom ( rcc:dc rcc:ntppi ) .
+rcc:ec owl:propertyChainAxiom ( rcc:ec rcc:eq ) .
+rcc:dc owl:propertyChainAxiom ( rcc:ec rcc:ntppi ) .
+rcc:po owl:propertyChainAxiom ( rcc:po rcc:eq ) .
+rcc:dc owl:propertyChainAxiom ( rcc:eq rcc:dc ) .
+rcc:ec owl:propertyChainAxiom ( rcc:eq rcc:ec ) .
+rcc:po owl:propertyChainAxiom ( rcc:eq rcc:po ) .
+rcc:tpp owl:propertyChainAxiom ( rcc:eq rcc:tpp ) .
+rcc:tppi owl:propertyChainAxiom ( rcc:eq rcc:tppi ) .
+rcc:ntpp owl:propertyChainAxiom ( rcc:eq rcc:ntpp ) .
+rcc:ntppi owl:propertyChainAxiom ( rcc:eq rcc:ntppi ) .
+rcc:dc owl:propertyChainAxiom ( rcc:tpp rcc:dc ) .
+rcc:tpp owl:propertyChainAxiom ( rcc:tpp rcc:eq ) .
+rcc:ntpp owl:propertyChainAxiom ( rcc:tpp rcc:ntpp ) .
+rcc:tppi owl:propertyChainAxiom ( rcc:tppi rcc:eq ) .
+rcc:ntppi owl:propertyChainAxiom ( rcc:tppi rcc:ntppi ) .
+rcc:dc owl:propertyChainAxiom ( rcc:ntpp rcc:dc ) .
+rcc:dc owl:propertyChainAxiom ( rcc:ntpp rcc:ec ) .
+rcc:ntpp owl:propertyChainAxiom ( rcc:ntpp rcc:eq ) .
+rcc:ntpp owl:propertyChainAxiom ( rcc:ntpp rcc:tpp ) .
+rcc:ntppi owl:propertyChainAxiom ( rcc:ntppi rcc:eq ) .
+rcc:ntppi owl:propertyChainAxiom ( rcc:ntppi rcc:tppi ) .
+
+#
+# Compositions with several possible results (not expressible as OWL property chains).
+# "r1 o r2 = {...}": if X r1 Y and Y r2 Z then X is related to Z by one of the listed relations.
+#
+# dc o dc = any relation (no constraint)
+# dc o ec = {dc, ec, po, tpp, ntpp}
+# dc o po = {dc, ec, po, tpp, ntpp}
+# dc o tpp = {dc, ec, po, tpp, ntpp}
+# dc o ntpp = {dc, ec, po, tpp, ntpp}
+# ec o dc = {dc, ec, po, tppi, ntppi}
+# ec o ec = {dc, ec, po, eq, tpp, tppi}
+# ec o po = {dc, ec, po, tpp, ntpp}
+# ec o tpp = {ec, po, tpp, ntpp}
+# ec o tppi = {dc, ec}
+# ec o ntpp = {po, tpp, ntpp}
+# po o dc = {dc, ec, po, tppi, ntppi}
+# po o ec = {dc, ec, po, tppi, ntppi}
+# po o po = any relation (no constraint)
+# po o tpp = {po, tpp, ntpp}
+# po o tppi = {dc, ec, po, tppi, ntppi}
+# po o ntpp = {po, tpp, ntpp}
+# po o ntppi = {dc, ec, po, tppi, ntppi}
+# tpp o ec = {dc, ec}
+# tpp o po = {dc, ec, po, tpp, ntpp}
+# tpp o tpp = {tpp, ntpp}
+# tpp o tppi = {dc, ec, po, eq, tpp, tppi}
+# tpp o ntppi = {dc, ec, po, tppi, ntppi}
+# tppi o dc = {dc, ec, po, tppi, ntppi}
+# tppi o ec = {ec, po, tppi, ntppi}
+# tppi o po = {po, tppi, ntppi}
+# tppi o tpp = {po, eq, tpp, tppi}
+# tppi o tppi = {tppi, ntppi}
+# tppi o ntpp = {po, tpp, ntpp}
+# ntpp o po = {dc, ec, po, tpp, ntpp}
+# ntpp o tppi = {dc, ec, po, tpp, ntpp}
+# ntpp o ntppi = any relation (no constraint)
+# ntppi o dc = {dc, ec, po, tppi, ntppi}
+# ntppi o ec = {po, tppi, ntppi}
+# ntppi o po = {po, tppi, ntppi}
+# ntppi o tpp = {po, tppi, ntppi}
+# ntppi o ntpp = {po, eq, tpp, tppi, ntpp, ntppi}
