@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontologie d'environnements industriels – documentation</title>
+<style>
+:root{--bg:#fff;--fg:#1c1c1c;--mut:#666;--ac:#0b5cad;--bd:#ddd;--code:#f4f4f4}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e8e8e8;--mut:#aaa;--ac:#6cb2ff;--bd:#3a3a3a;--code:#242424}}
+body{font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:960px;margin:auto;padding:1.5rem}
+h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--bd);padding-bottom:.2rem;margin-top:2.2rem}
+a{color:var(--ac)}code,pre{background:var(--code);border-radius:4px;font-size:.9em}code{padding:0 .25em}
+pre{padding:.8rem;overflow-x:auto}.w{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:.6rem 0}th,td{border:1px solid var(--bd);padding:.35rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--code)}td:first-child{white-space:nowrap}.m{color:var(--mut)}
+nav li{margin:.1rem 0}
+</style></head><body>
+<h1>Modélisation d'environnements industriels robotisés</h1>
+<p class="m">Documentation des modules de l'ontologie et des données d'exemple. William Trillo, Nathan Blanchard</p>
+<nav><strong>Sommaire</strong><ol>
+<li><a href="#intro">Introduction et choix de conception</a></li>
+<li><a href="#modules">Modules et fichiers</a></li>
+<li><a href="#allen">Temps (Allen)</a></li><li><a href="#rcc">Espace (RCC8)</a></li><li><a href="#places">Lieux</a></li>
+<li><a href="#machines">Machines et fonctions</a></li><li><a href="#robots">Robots</a></li><li><a href="#itin">Itinéraires</a></li><li><a href="#events">Événements et actions</a></li>
+<li><a href="#axioms">Règles et axiomes en bref</a></li><li><a href="#cq">Questions de compétence</a></li>
+<li><a href="#data">Données d'exemple</a></li><li><a href="#run">Chargement et tests (GraphDB)</a></li><li><a href="#limits">Limites</a></li><li><a href="#ai">Utilisation d'outils d'IA</a></li></ol></nav>
+
+<h2 id="intro">1. Introduction et choix de conception</h2>
+<p>L'ontologie décrit un environnement industriel (machines, lieux, outils, robots) qui évolue dans le temps et l'espace, à partir de la ligne de production de l'IT Factory. À partir de descriptions fragmentaires d'événements, un raisonneur doit pouvoir reconstituer en partie l'évolution du système et détecter des situations problématiques, comme deux robots qui suivent des itinéraires qui se chevauchent.</p>
+<ul>
+<li><strong>Séparation des préoccupations.</strong> Un module Turtle par thème (temps, espace, lieux, machines, robots, itinéraires, événements). Chaque module n'importe que ce dont il a besoin ; <code>ev:</code> importe les autres.</li>
+<li><strong>Axiomes riches plutôt que large couverture.</strong> Nous avons gardé peu de classes et concentré l'effort sur les axiomes : inverses, transitivité, composition (chaînes de propriétés), asymétrie et disjonction de propriétés, de sorte que des données contradictoires rendent le graphe inconsistant.</li>
+<li><strong>Raisonneur visé : OWL 2 RL.</strong> Nous utilisons GraphDB avec le jeu de règles OWL2-RL (Optimized). Tout est exprimé avec des constructions supportées par OWL 2 RL (chaînes, inverses, propriétés transitives, symétriques, asymétriques, fonctionnelles, disjointes).</li>
+<li><strong>La comparaison de dates se fait en SPARQL.</strong> OWL 2 RL ne sait pas comparer des valeurs <code>xsd:dateTime</code> ; les relations d'Allen entre intervalles décrits par des instants sont donc calculées par <code>allen-rules.rq</code>, puis les axiomes OWL les propagent. Les contrôles qui demandent une conjonction (pré-conditions non satisfaites, agent faisant deux choses à la fois) sont dans <code>events-rules.rq</code>.</li>
+<li><strong>Fonction ou action.</strong> Une fonction (<code>mach:Function</code>) est disponible en permanence ; une action (<code>ev:Action</code>) a lieu à un moment donné et peut utiliser une fonction (<code>ev:performsFunction</code>).</li>
+<li><strong>Pré- et post-conditions comme états.</strong> Un état (<code>ev:State</code>) est vrai pendant un intervalle ; les actions ont des pré-conditions et des post-conditions qui sont des états, reliés par des relations d'Allen (<code>meets</code>, <code>starts</code>…).</li>
+</ul>
+
+<h2 id="modules">2. Modules et fichiers</h2>
+<div class="w"><table><tr><th>Module</th><th>Préfixe</th><th>Espace de noms</th><th>Rôle</th></tr>
+<tr><td>Allen</td><td><code>allen:</code></td><td>https://example.org/krr/allen#</td><td>Instants, intervalles, 13 relations d'Allen, inverses, compositions</td></tr>
+<tr><td>RCC8</td><td><code>rcc:</code></td><td>https://example.org/krr/rcc8#</td><td>Régions et 8 relations RCC, inverses, compositions</td></tr>
+<tr><td>Lieux</td><td><code>places:</code></td><td>https://example.org/krr/places#</td><td>Hiérarchie de lieux, relations spatiales générales</td></tr>
+<tr><td>Machines</td><td><code>mach:</code></td><td>https://example.org/krr/machines#</td><td>Systèmes, machines, points de connexion, connexions, fonctions</td></tr>
+<tr><td>Robots</td><td><code>rob:</code></td><td>https://example.org/krr/robots#</td><td>Robots preneurs et mobiles, actions de prise, dépose et déplacement</td></tr>
+<tr><td>Itinéraires</td><td><code>itin:</code></td><td>https://example.org/krr/itineraries#</td><td>Itinéraires, étapes, détection de croisements et de chevauchements</td></tr>
+<tr><td>Événements</td><td><code>ev:</code></td><td>https://example.org/krr/events#</td><td>Événements, actions, états, ordre temporel, causalité</td></tr>
+<tr><td>Données</td><td>(par défaut)</td><td>https://example.org/krr/data#</td><td>Instances d'exemple (<code>instances.ttl</code>)</td></tr></table></div>
+<p>Dépendances : <code>ev:</code> → allen, places, rcc8, itineraries, machines. Fichiers de requêtes : <code>allen-rules.rq</code>, <code>events-rules.rq</code>.</p>
+<p class="m">Les labels et commentaires de chaque terme sont dans les fichiers Turtle (<code>rdfs:label</code>, <code>rdfs:comment</code>) ; les tableaux ci-dessous les résument.</p>
+
+<h2 id="allen">3. Temps – algèbre d'intervalles d'Allen (<code>allen:</code>)</h2>
+<div class="w"><table><tr><th>Terme</th><th>Signification</th></tr>
+<tr><td><code>allen:Instant</code></td><td>Un point dans le temps, avec une valeur date-heure (<code>allen:atTime</code>).</td></tr>
+<tr><td><code>allen:Interval</code></td><td>Un intervalle de temps délimité par deux instants (<code>allen:hasBeginning</code>, <code>allen:hasEnd</code>).</td></tr>
+<tr><td><code>before / after</code></td><td>Le premier intervalle se termine strictement avant le début du second / inverse.</td></tr>
+<tr><td><code>meets / metBy</code></td><td>La fin du premier est le début du second / inverse.</td></tr>
+<tr><td><code>overlaps / overlappedBy</code></td><td>Chevauchement partiel, le premier commençant plus tôt / inverse.</td></tr>
+<tr><td><code>starts / startedBy</code></td><td>Même début, le premier finit plus tôt / inverse.</td></tr>
+<tr><td><code>during / contains</code></td><td>Le premier est strictement à l'intérieur du second / inverse.</td></tr>
+<tr><td><code>finishes / finishedBy</code></td><td>Même fin, le premier commence plus tard / inverse.</td></tr>
+<tr><td><code>equals</code></td><td>Même début et même fin.</td></tr>
+<tr><td><code>intersects</code></td><td>Les deux intervalles partagent une portion de temps (toutes les relations sauf before/after/meets/metBy).</td></tr>
+<tr><td><code>temporallyRelatedTo</code></td><td>Super-propriété générique des relations d'Allen.</td></tr>
+<tr><td><code>instantBefore / instantAfter</code></td><td>Ordre entre deux instants.</td></tr></table></div>
+<p>Exemple : <code>:ivA_b_x allen:before :ivA_b_y .</code> La transitivité de <code>before</code>, les inverses et les règles de composition sont des axiomes du module.</p>
+
+<h2 id="rcc">4. Espace – RCC8 (<code>rcc:</code>)</h2>
+<div class="w"><table><tr><th>Terme</th><th>Signification</th></tr>
+<tr><td><code>rcc:Region</code></td><td>Une région de l'espace.</td></tr>
+<tr><td><code>dc, ec, po, eq</code></td><td>Déconnectées, connectées extérieurement, partiellement superposées, égales.</td></tr>
+<tr><td><code>tpp / tppi, ntpp / ntppi</code></td><td>Partie propre (non) tangentielle et leurs inverses.</td></tr>
+<tr><td><code>partOf, properPartOf, hasPart, hasProperPart</code></td><td>Relations de partie dérivées (<code>partOf</code> sert à propager le lieu d'un événement aux lieux qui le contiennent).</td></tr>
+<tr><td><code>connectedTo, overlaps</code></td><td>Relations dérivées : régions qui se touchent, régions qui partagent une partie.</td></tr></table></div>
+<p>Exemple : <code>:dock rcc:tpp :itmFactory .</code> entraîne <code>:itmFactory rcc:tppi :dock</code> et <code>:dock rcc:partOf :itmFactory</code>.</p>
+
+<h2 id="places">5. Lieux (<code>places:</code>)</h2>
+<div class="w"><table><tr><th>Terme</th><th>Signification</th></tr>
+<tr><td><code>Place</code></td><td>Tout endroit où peuvent se trouver des choses ou se produire des événements.</td></tr>
+<tr><td><code>Facility, Factory, Warehouse, LogisticsPlatform</code></td><td>Types de lieux propres à l'industrie (une usine est une installation).</td></tr>
+<tr><td><code>Corridor, Zone, Workstation</code></td><td>Types de lieux à l'intérieur d'une installation.</td></tr>
+<tr><td><code>hasSubpart / subpartOf</code></td><td>Relation générale de partie entre lieux.</td></tr>
+<tr><td><code>adjacentTo</code></td><td>Deux lieux voisins (symétrique).</td></tr>
+<tr><td><code>locatedIn / contains</code></td><td>Une chose est dans un lieu (se propage aux lieux englobants) / inverse.</td></tr></table></div>
+
+<h2 id="machines">6. Machines et fonctions (<code>mach:</code>)</h2>
+<div class="w"><table><tr><th>Terme</th><th>Signification</th></tr>
+<tr><td><code>System, Machine</code></td><td>Un système avec des points de connexion ; une machine est un système qui exerce des fonctions.</td></tr>
+<tr><td><code>FixedMachine, MobileMachine</code></td><td>Machine qui reste à un lieu / qui peut se déplacer.</td></tr>
+<tr><td><code>ProcessingMachine, AssemblyStation, TransportMachine, StorageMachine</code></td><td>Types de machines selon leur fonction principale.</td></tr>
+<tr><td><code>ProductionLineMachine</code></td><td>Machine qui appartient à une ligne de production.</td></tr>
+<tr><td><code>PhysicalObject, Tool</code></td><td>Un objet matériel ; un objet utilisé pour réaliser des actions (par exemple une pince).</td></tr>
+<tr><td><code>ConnectionPoint, InputArea, OutputArea</code></td><td>Endroits où des systèmes se connectent ; les zones d'entrée et de sortie d'une machine sont des points de connexion.</td></tr>
+<tr><td><code>Connection, Cable, Clip, ProductionLineConnection</code></td><td>Moyens de relier deux points de connexion ; le dernier relie des machines consécutives d'une ligne.</td></tr>
+<tr><td><code>Function</code> et sous-classes <code>ProcessingFunction, AssemblyFunction, TransportFunction, StorageFunction, PickingFunction, MovingFunction</code></td><td>Ce qui peut être déclenché sur une machine ou un outil pour produire une action.</td></tr>
+<tr><td><code>hasFunction, canPerform, specializes</code></td><td>Une machine a une fonction ; une machine peut l'exécuter (y compris les fonctions plus spécifiques) ; une fonction spécialise une autre.</td></tr>
+<tr><td><code>locatedAt</code></td><td>Lieu où se trouve une machine.</td></tr>
+<tr><td><code>hasInputArea, hasOutputArea, hasConnectionPoint, connectionPointOf</code></td><td>Points de connexion d'un système.</td></tr>
+<tr><td><code>connectsFrom, connectsTo, linksTo, sourceOf, connectedWith</code></td><td>Sens d'une connexion entre points de connexion / machines.</td></tr>
+<tr><td><code>hasDirectDownstream/Upstream, hasDownstream/Upstream</code></td><td>Ordre des machines dans une ligne ; un aval direct implique une <code>ProductionLineConnection</code> de la zone de sortie vers la zone d'entrée.</td></tr>
+<tr><td><code>hasComponent, componentOf</code></td><td>Relation partie-tout entre une machine et son outil/composant.</td></tr></table></div>
+
+<h2 id="robots">7. Robots (<code>rob:</code>)</h2>
+<div class="w"><table><tr><th>Terme</th><th>Signification</th></tr>
+<tr><td><code>Robot, PickingRobot, MovingRobot, MobileManipulator</code></td><td>Robots qui peuvent prendre des choses / se déplacer entre lieux / les deux.</td></tr>
+<tr><td><code>RobotAction, PickAction, ReleaseAction, MoveAction</code></td><td>Actions de robots (sous-classes de <code>ev:Action</code> ; <code>MoveAction</code> est aussi un <code>ev:MoveEvent</code>).</td></tr>
+<tr><td><code>pickedObject, releasedObject</code></td><td>Objet pris / déposé par une action.</td></tr>
+<tr><td><code>holds / heldBy</code></td><td>Un robot tient un objet (pris, pas encore déposé) / inverse. Un objet tenu ne peut pas être repris.</td></tr>
+<tr><td><code>fromPlace, toPlace</code></td><td>Départ et destination d'une action de déplacement.</td></tr></table></div>
+
+<h2 id="itin">8. Itinéraires (<code>itin:</code>)</h2>
+<div class="w"><table><tr><th>Terme</th><th>Signification</th></tr>
+<tr><td><code>Itinerary</code></td><td>Une suite ordonnée d'étapes suivie par un voyageur pendant un intervalle de temps.</td></tr>
+<tr><td><code>ItineraryStep</code></td><td>Une étape : un lieu visité pendant un intervalle, avec un rang.</td></tr>
+<tr><td><code>Traveller</code></td><td>Une entité (par exemple un robot mobile) qui suit des itinéraires.</td></tr>
+<tr><td><code>hasTraveller, followsItinerary</code></td><td>Voyageur d'un itinéraire / sens inverse.</td></tr>
+<tr><td><code>hasTime</code></td><td>Intervalle de temps de l'itinéraire entier.</td></tr>
+<tr><td><code>hasStep, stepOf, hasFirstStep, hasLastStep, stepIndex</code></td><td>Étapes d'un itinéraire et leur rang.</td></tr>
+<tr><td><code>atPlace, placeOfStep, hasStepTime</code></td><td>Lieu et intervalle d'une étape.</td></tr>
+<tr><td><code>nextStep, laterStep, nextPlace</code></td><td>Ordre des étapes / des lieux.</td></tr>
+<tr><td><code>visitsPlace, hasStartPlace, hasEndPlace, hasVisited</code></td><td>Lieux visités par un itinéraire ou un voyageur.</td></tr>
+<tr><td><code>cooccursWith</code></td><td>Deux étapes dans le même lieu ou des lieux connectés pendant des intervalles qui s'intersectent.</td></tr>
+<tr><td><code>sharesPlaceWith, overlapsWith, crosses</code></td><td>Itinéraires qui partagent un lieu / ont des étapes concomitantes / se croisent : risque de collision.</td></tr>
+<tr><td><code>coLocatedWith</code></td><td>Deux voyageurs au même endroit au même moment.</td></tr></table></div>
+
+<h2 id="events">9. Événements et actions (<code>ev:</code>)</h2>
+<h3>Classes</h3>
+<div class="w"><table><tr><th>Classe</th><th>Label</th><th>Signification</th></tr>
+<tr><td><code>ev:Event</code></td><td>event</td><td>Quelque chose qui se produit pendant un intervalle, en des lieux, et qui implique des choses. Disjointe de <code>ev:State</code>.</td></tr>
+<tr><td><code>ev:Action</code></td><td>action</td><td>Un événement avec un agent ; peut utiliser des outils et des fonctions, a des pré- et post-conditions.</td></tr>
+<tr><td><code>ev:ProductionEvent</code></td><td>production event</td><td>Une machine d'une ligne traite, assemble ou livre un produit.</td></tr>
+<tr><td><code>ev:MoveEvent</code></td><td>move event</td><td>Quelque chose se déplace le long d'un itinéraire. Tout ce qui a un <code>ev:hasItinerary</code> est déduit être de cette classe.</td></tr>
+<tr><td><code>ev:State</code></td><td>state</td><td>Une condition vraie pendant un intervalle (pré-/post-conditions).</td></tr></table></div>
+<h3>Propriétés</h3>
+<div class="w"><table><tr><th>Propriété</th><th>Caractéristiques / axiomes</th><th>Signification</th></tr>
+<tr><td><code>ev:hasTime</code> / <code>ev:timeOf</code></td><td>inverses ; chaîne avec <code>hasItinerary · itin:hasTime</code></td><td>Intervalle d'un événement ; pour un déplacement, déduit de son itinéraire.</td></tr>
+<tr><td><code>ev:occursAt</code></td><td>chaînes : <code>occursAt · rcc:partOf</code>, <code>hasItinerary · itin:visitsPlace</code></td><td>Lieu d'un événement, aussi tous les lieux englobants et tous les lieux de l'itinéraire.</td></tr>
+<tr><td><code>ev:involves</code></td><td>chaîne <code>hasItinerary · itin:hasTraveller</code></td><td>Tout ce qui participe à un événement.</td></tr>
+<tr><td><code>ev:agent</code> / <code>ev:performs</code></td><td>sous-propriété de <code>involves</code> ; fonctionnelle / fonctionnelle inverse</td><td>Acteur d'une action (au plus un) / actions réalisées par un agent.</td></tr>
+<tr><td><code>ev:usesTool</code></td><td>étendue <code>mach:Tool</code></td><td>Outil utilisé par une action.</td></tr>
+<tr><td><code>ev:performsFunction</code></td><td>étendue <code>mach:Function</code></td><td>Fonction dont l'usage a déclenché l'action.</td></tr>
+<tr><td><code>ev:happensBefore</code> / <code>happensAfter</code></td><td>transitive, asymétrique ; chaînes avec Allen <code>before</code>, <code>meets</code> ; disjointe de <code>concurrentWith</code></td><td>Ordre temporel strict des événements.</td></tr>
+<tr><td><code>ev:occursWithin</code> / <code>includesEvent</code></td><td>transitive, asymétrique ; chaînes avec <code>during</code>, <code>starts</code>, <code>finishes</code></td><td>Inclusion temporelle ; événements composites (par exemple un transfert = prise + déplacement + dépose).</td></tr>
+<tr><td><code>ev:concurrentWith</code></td><td>symétrique ; chaîne avec <code>allen:intersects</code> ; disjointe de <code>happensBefore</code></td><td>Événements qui partagent une portion de temps.</td></tr>
+<tr><td><code>ev:causes</code> / <code>causedBy</code></td><td>transitive, asymétrique ; <code>causes</code> disjointe de <code>happensAfter</code></td><td>Causalité ; un effet ne peut pas précéder sa cause.</td></tr>
+<tr><td><code>ev:holdsDuring</code></td><td>fonctionnelle</td><td>Intervalle d'un état.</td></tr>
+<tr><td><code>ev:stateSubject</code></td><td></td><td>Chose sur laquelle porte l'état.</td></tr>
+<tr><td><code>ev:hasPrecondition</code></td><td></td><td>État requis au début de l'action.</td></tr>
+<tr><td><code>ev:hasPostcondition</code> / <code>postconditionOf</code></td><td>inverses</td><td>État causé par une action.</td></tr>
+<tr><td><code>ev:hasItinerary</code></td><td>fonctionnelle ; sous-propriété de <code>involves</code> ; domaine <code>MoveEvent</code></td><td>Itinéraire suivi pendant un événement de déplacement.</td></tr></table></div>
+<h3>Exemple (tiré de <code>instances.ttl</code>)</h3>
+<pre>:pick1 a rob:PickAction ; ev:agent :amr1 ; rob:pickedObject :pot1 ;
+    ev:occursAt :stationA ; ev:hasTime :ivPick1 ; ev:usesTool :gripper1 ;
+    ev:hasPrecondition :statePot1Free ; ev:hasPostcondition :statePot1Held ;
+    ev:causes :move1 .
+:move1 a rob:MoveAction ; ev:agent :amr1 ; ev:hasItinerary :itinerary1 ; ev:hasTime :ivMove1 .</pre>
+<p>Comme <code>:ivPick1</code> est <code>allen:before</code> <code>:ivMove1</code>, le raisonneur déduit <code>:pick1 ev:happensBefore :move1</code>.</p>
+
+<h2 id="axioms">10. Règles et axiomes en bref</h2>
+<ul>
+<li>Inverses et compositions des relations d'Allen et RCC8 (modules allen et rcc8).</li>
+<li>Ordre des événements déduit des relations d'Allen par chaînes de propriétés (<code>happensBefore</code>, <code>occursWithin</code>, <code>concurrentWith</code>).</li>
+<li>Contraintes de cohérence : <code>happensBefore</code> et <code>concurrentWith</code> disjointes ; <code>causes</code> et <code>happensAfter</code> disjointes ; classes événement et état disjointes ; asymétrie des relations d'ordre (aucun événement avant lui-même ni en cycle) ; agent, intervalle d'état et itinéraire fonctionnels.</li>
+<li>Événements de déplacement : le temps, les lieux et le voyageur sont déduits de l'itinéraire ; les lieux incluent tous les lieux englobants.</li>
+<li>Itinéraires : détection de lieux partagés, d'itinéraires qui se chevauchent ou se croisent, à partir d'étapes aux intervalles qui s'intersectent et aux lieux superposés ou connectés.</li>
+<li>Robots : prendre avant de déposer ; un objet tenu ne peut pas être repris ; un robot qui se déplace emporte l'objet qu'il tient ; un objet déposé est au lieu du robot et disponible.</li>
+<li>Machines : les zones d'entrée/sortie sont des points de connexion ; une machine aval directe implique une connexion de la zone de sortie vers la zone d'entrée.</li>
+<li>Règles SPARQL : <code>allen-rules.rq</code> (relations d'Allen à partir des dates), <code>events-rules.rq</code> (pré-conditions non satisfaites, agent réalisant deux actions simultanées).</li>
+</ul>
+
+<h2 id="cq">11. Questions de compétence</h2>
+<p>Préfixes comme dans le fichier de données. Les requêtes sont à exécuter après chargement des ontologies, des données et des règles SPARQL.</p>
+<p><strong>QC1 – Outils disponibles dans un lieu P</strong></p>
+<pre>SELECT ?tool WHERE { ?tool a mach:Tool ; places:locatedIn :stationB . }</pre>
+<p><strong>QC2 – Où était le robot R à l'instant t ?</strong></p>
+<pre>SELECT ?place WHERE {
+  :amr1 itin:followsItinerary/itin:hasStep ?s .
+  ?s itin:atPlace ?place ; itin:hasStepTime ?iv .
+  ?iv allen:hasBeginning/allen:atTime ?b ; allen:hasEnd/allen:atTime ?e .
+  FILTER (?b &lt;= "2026-12-17T09:19:00"^^xsd:dateTime &amp;&amp; "2026-12-17T09:19:00"^^xsd:dateTime &lt; ?e) }</pre>
+<p><strong>QC3 – Quels événements ont eu lieu avant que le robot R aille au lieu P ?</strong></p>
+<pre>SELECT ?e WHERE { ?m a ev:MoveEvent ; ev:agent :amr1 ; rob:toPlace :stationC .
+  ?e ev:happensBefore ?m . }</pre>
+<p><strong>QC4 – Séquence de lieux visités pendant un déplacement e</strong></p>
+<pre>SELECT ?i ?place WHERE { :move1 ev:hasItinerary/itin:hasStep ?s .
+  ?s itin:stepIndex ?i ; itin:atPlace ?place . } ORDER BY ?i</pre>
+<p><strong>QC5 – Machines capables d'exécuter la fonction F</strong></p>
+<pre>SELECT DISTINCT ?m WHERE { ?m mach:hasFunction ?f . ?f mach:specializes* :processingFn . }</pre>
+<p><strong>QC6 – Robots au même lieu au même moment</strong></p>
+<pre>SELECT DISTINCT ?r1 ?r2 ?p WHERE {
+  ?s1 itin:atPlace ?p ; itin:hasStepTime ?i1 ; itin:stepOf/itin:hasTraveller ?r1 .
+  ?s2 itin:atPlace ?p ; itin:hasStepTime ?i2 ; itin:stepOf/itin:hasTraveller ?r2 .
+  ?i1 allen:intersects ?i2 . FILTER (?r1 != ?r2) }</pre>
+
+<h2 id="data">12. Données d'exemple</h2>
+<p><code>instances.ttl</code> instancie toutes les classes et propriétés. Une ligne de production (remplissage → scellage → convoyeur → rack de stockage) ; <code>amr1</code> prend le pot 1 à la station A, le transporte par le couloir et le dépose à la station C ; <code>amr2</code> va de la station C au dock en passant par la zone de transfert, qui chevauche partiellement le couloir et la station C : les deux itinéraires se croisent (risque de collision) ; <code>arm1</code> tient le pot 3 (pris, non déposé). La section 1 du fichier donne une paire d'intervalles pour chacune des 13 relations d'Allen.</p>
+
+<h2 id="run">13. Chargement et tests (GraphDB)</h2>
+<ol><li>Créer un dépôt avec le jeu de règles <em>OWL2-RL (Optimized)</em>.</li>
+<li>Importer les sept modules de l'ontologie, puis <code>instances.ttl</code>.</li>
+<li>Exécuter <code>allen-rules.rq</code> (mise à jour SPARQL) pour matérialiser les relations d'Allen, puis <code>events-rules.rq</code> pour les contrôles.</li>
+<li>Exécuter les questions de compétence. Une inconsistance signalée à l'import signifie que les données contredisent une contrainte (par exemple un événement avant lui-même).</li></ol>
+
+<h2 id="limits">14. Limites</h2>
+<ul><li>Certaines propriétés sont à la fois transitives/asymétriques et définies par des chaînes : valable pour le raisonnement OWL 2 RL (GraphDB) mais pas pour OWL 2 DL (ces propriétés ne sont pas simples) ; les raisonneurs DL peuvent se plaindre.</li>
+<li>Les contrôles de pré-/post-conditions sont des requêtes SPARQL et non des axiomes OWL, car ils demandent des conjonctions.</li></ul>
+
+<h2 id="ai">15. Utilisation d'outils d'IA</h2>
+<p>Voir <code>AI_USAGE.md</code>.</p>
+</body></html>

@@ -1,6 +1,377 @@
+# =====================================================================
+# Example data (instances) for all the modules of the project.
+# Every class has at least one explicit instance and every property is used
+# at least once. The scenario takes place in the IT'm Factory on 17/12/2026:
+#  - a filling machine, a sealing station, a conveyor and a storage rack form
+#    a production line;
+#  - the mobile manipulator amr1 picks a pot at stationA, carries it through
+#    the corridor and releases it at stationC;
+#  - the mobile robot amr2 goes from stationC to the dock and its path crosses
+#    the one of amr1 (collision risk);
+#  - the fixed arm arm1 holds a pot (picked, not yet released).
+# Sections: 1 Allen, 2 places and RCC8, 3 machines, 4 robots, 5 time of the
+# scenario, 6 itineraries, 7 events (depends on events.ttl, see the note).
+# =====================================================================
+@prefix : <https://example.org/krr/data#> .
 @prefix allen: <https://example.org/krr/allen#> .
-@prefix : <https://example.org/krr/test#> .
+@prefix rcc: <https://example.org/krr/rcc8#> .
+@prefix places: <https://example.org/krr/places#> .
+@prefix itin: <https://example.org/krr/itineraries#> .
+@prefix mach: <https://example.org/krr/machines#> .
+@prefix rob: <https://example.org/krr/robots#> .
+@prefix ev: <https://example.org/krr/events#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-:i1 a allen:Interval ; allen:before :i2 .
-:i2 a allen:Interval ; allen:meets :i3 .
-:i3 a allen:Interval .
+# ---------------------------------------------------------------
+# 1. Allen: one pair of intervals per relation (day 16/12/2026, one hour per relation)
+# ---------------------------------------------------------------
+:tA_b_00 a allen:Instant ; allen:atTime "2026-12-16T10:00:00"^^xsd:dateTime .
+:tA_b_05 a allen:Instant ; allen:atTime "2026-12-16T10:05:00"^^xsd:dateTime .
+:tA_b_10 a allen:Instant ; allen:atTime "2026-12-16T10:10:00"^^xsd:dateTime .
+:tA_b_20 a allen:Instant ; allen:atTime "2026-12-16T10:20:00"^^xsd:dateTime .
+:ivA_b_x a allen:Interval ; allen:hasBeginning :tA_b_00 ; allen:hasEnd :tA_b_05 .
+:ivA_b_y a allen:Interval ; allen:hasBeginning :tA_b_10 ; allen:hasEnd :tA_b_20 .
+:ivA_b_x allen:before :ivA_b_y .
+
+:tA_bi_10 a allen:Instant ; allen:atTime "2026-12-16T11:10:00"^^xsd:dateTime .
+:tA_bi_20 a allen:Instant ; allen:atTime "2026-12-16T11:20:00"^^xsd:dateTime .
+:tA_bi_25 a allen:Instant ; allen:atTime "2026-12-16T11:25:00"^^xsd:dateTime .
+:tA_bi_30 a allen:Instant ; allen:atTime "2026-12-16T11:30:00"^^xsd:dateTime .
+:ivA_bi_x a allen:Interval ; allen:hasBeginning :tA_bi_25 ; allen:hasEnd :tA_bi_30 .
+:ivA_bi_y a allen:Interval ; allen:hasBeginning :tA_bi_10 ; allen:hasEnd :tA_bi_20 .
+:ivA_bi_x allen:after :ivA_bi_y .
+
+:tA_m_05 a allen:Instant ; allen:atTime "2026-12-16T12:05:00"^^xsd:dateTime .
+:tA_m_10 a allen:Instant ; allen:atTime "2026-12-16T12:10:00"^^xsd:dateTime .
+:tA_m_20 a allen:Instant ; allen:atTime "2026-12-16T12:20:00"^^xsd:dateTime .
+:ivA_m_x a allen:Interval ; allen:hasBeginning :tA_m_05 ; allen:hasEnd :tA_m_10 .
+:ivA_m_y a allen:Interval ; allen:hasBeginning :tA_m_10 ; allen:hasEnd :tA_m_20 .
+:ivA_m_x allen:meets :ivA_m_y .
+
+:tA_mi_10 a allen:Instant ; allen:atTime "2026-12-16T13:10:00"^^xsd:dateTime .
+:tA_mi_20 a allen:Instant ; allen:atTime "2026-12-16T13:20:00"^^xsd:dateTime .
+:tA_mi_25 a allen:Instant ; allen:atTime "2026-12-16T13:25:00"^^xsd:dateTime .
+:ivA_mi_x a allen:Interval ; allen:hasBeginning :tA_mi_20 ; allen:hasEnd :tA_mi_25 .
+:ivA_mi_y a allen:Interval ; allen:hasBeginning :tA_mi_10 ; allen:hasEnd :tA_mi_20 .
+:ivA_mi_x allen:metBy :ivA_mi_y .
+
+:tA_o_05 a allen:Instant ; allen:atTime "2026-12-16T14:05:00"^^xsd:dateTime .
+:tA_o_10 a allen:Instant ; allen:atTime "2026-12-16T14:10:00"^^xsd:dateTime .
+:tA_o_15 a allen:Instant ; allen:atTime "2026-12-16T14:15:00"^^xsd:dateTime .
+:tA_o_20 a allen:Instant ; allen:atTime "2026-12-16T14:20:00"^^xsd:dateTime .
+:ivA_o_x a allen:Interval ; allen:hasBeginning :tA_o_05 ; allen:hasEnd :tA_o_15 .
+:ivA_o_y a allen:Interval ; allen:hasBeginning :tA_o_10 ; allen:hasEnd :tA_o_20 .
+:ivA_o_x allen:overlaps :ivA_o_y .
+:ivA_o_x allen:intersects :ivA_o_y .
+
+:tA_oi_10 a allen:Instant ; allen:atTime "2026-12-16T15:10:00"^^xsd:dateTime .
+:tA_oi_15 a allen:Instant ; allen:atTime "2026-12-16T15:15:00"^^xsd:dateTime .
+:tA_oi_20 a allen:Instant ; allen:atTime "2026-12-16T15:20:00"^^xsd:dateTime .
+:tA_oi_25 a allen:Instant ; allen:atTime "2026-12-16T15:25:00"^^xsd:dateTime .
+:ivA_oi_x a allen:Interval ; allen:hasBeginning :tA_oi_15 ; allen:hasEnd :tA_oi_25 .
+:ivA_oi_y a allen:Interval ; allen:hasBeginning :tA_oi_10 ; allen:hasEnd :tA_oi_20 .
+:ivA_oi_x allen:overlappedBy :ivA_oi_y .
+:ivA_oi_x allen:intersects :ivA_oi_y .
+
+:tA_s_10 a allen:Instant ; allen:atTime "2026-12-16T16:10:00"^^xsd:dateTime .
+:tA_s_15 a allen:Instant ; allen:atTime "2026-12-16T16:15:00"^^xsd:dateTime .
+:tA_s_20 a allen:Instant ; allen:atTime "2026-12-16T16:20:00"^^xsd:dateTime .
+:ivA_s_x a allen:Interval ; allen:hasBeginning :tA_s_10 ; allen:hasEnd :tA_s_15 .
+:ivA_s_y a allen:Interval ; allen:hasBeginning :tA_s_10 ; allen:hasEnd :tA_s_20 .
+:ivA_s_x allen:starts :ivA_s_y .
+:ivA_s_x allen:intersects :ivA_s_y .
+
+:tA_si_10 a allen:Instant ; allen:atTime "2026-12-16T17:10:00"^^xsd:dateTime .
+:tA_si_20 a allen:Instant ; allen:atTime "2026-12-16T17:20:00"^^xsd:dateTime .
+:tA_si_25 a allen:Instant ; allen:atTime "2026-12-16T17:25:00"^^xsd:dateTime .
+:ivA_si_x a allen:Interval ; allen:hasBeginning :tA_si_10 ; allen:hasEnd :tA_si_25 .
+:ivA_si_y a allen:Interval ; allen:hasBeginning :tA_si_10 ; allen:hasEnd :tA_si_20 .
+:ivA_si_x allen:startedBy :ivA_si_y .
+:ivA_si_x allen:intersects :ivA_si_y .
+
+:tA_d_10 a allen:Instant ; allen:atTime "2026-12-16T18:10:00"^^xsd:dateTime .
+:tA_d_12 a allen:Instant ; allen:atTime "2026-12-16T18:12:00"^^xsd:dateTime .
+:tA_d_18 a allen:Instant ; allen:atTime "2026-12-16T18:18:00"^^xsd:dateTime .
+:tA_d_20 a allen:Instant ; allen:atTime "2026-12-16T18:20:00"^^xsd:dateTime .
+:ivA_d_x a allen:Interval ; allen:hasBeginning :tA_d_12 ; allen:hasEnd :tA_d_18 .
+:ivA_d_y a allen:Interval ; allen:hasBeginning :tA_d_10 ; allen:hasEnd :tA_d_20 .
+:ivA_d_x allen:during :ivA_d_y .
+:ivA_d_x allen:intersects :ivA_d_y .
+
+:tA_di_05 a allen:Instant ; allen:atTime "2026-12-16T19:05:00"^^xsd:dateTime .
+:tA_di_10 a allen:Instant ; allen:atTime "2026-12-16T19:10:00"^^xsd:dateTime .
+:tA_di_20 a allen:Instant ; allen:atTime "2026-12-16T19:20:00"^^xsd:dateTime .
+:tA_di_25 a allen:Instant ; allen:atTime "2026-12-16T19:25:00"^^xsd:dateTime .
+:ivA_di_x a allen:Interval ; allen:hasBeginning :tA_di_05 ; allen:hasEnd :tA_di_25 .
+:ivA_di_y a allen:Interval ; allen:hasBeginning :tA_di_10 ; allen:hasEnd :tA_di_20 .
+:ivA_di_x allen:contains :ivA_di_y .
+:ivA_di_x allen:intersects :ivA_di_y .
+
+:tA_f_10 a allen:Instant ; allen:atTime "2026-12-16T20:10:00"^^xsd:dateTime .
+:tA_f_15 a allen:Instant ; allen:atTime "2026-12-16T20:15:00"^^xsd:dateTime .
+:tA_f_20 a allen:Instant ; allen:atTime "2026-12-16T20:20:00"^^xsd:dateTime .
+:ivA_f_x a allen:Interval ; allen:hasBeginning :tA_f_15 ; allen:hasEnd :tA_f_20 .
+:ivA_f_y a allen:Interval ; allen:hasBeginning :tA_f_10 ; allen:hasEnd :tA_f_20 .
+:ivA_f_x allen:finishes :ivA_f_y .
+:ivA_f_x allen:intersects :ivA_f_y .
+
+:tA_fi_05 a allen:Instant ; allen:atTime "2026-12-16T21:05:00"^^xsd:dateTime .
+:tA_fi_10 a allen:Instant ; allen:atTime "2026-12-16T21:10:00"^^xsd:dateTime .
+:tA_fi_20 a allen:Instant ; allen:atTime "2026-12-16T21:20:00"^^xsd:dateTime .
+:ivA_fi_x a allen:Interval ; allen:hasBeginning :tA_fi_05 ; allen:hasEnd :tA_fi_20 .
+:ivA_fi_y a allen:Interval ; allen:hasBeginning :tA_fi_10 ; allen:hasEnd :tA_fi_20 .
+:ivA_fi_x allen:finishedBy :ivA_fi_y .
+:ivA_fi_x allen:intersects :ivA_fi_y .
+
+:tA_eq_10 a allen:Instant ; allen:atTime "2026-12-16T22:10:00"^^xsd:dateTime .
+:tA_eq_20 a allen:Instant ; allen:atTime "2026-12-16T22:20:00"^^xsd:dateTime .
+:ivA_eq_x a allen:Interval ; allen:hasBeginning :tA_eq_10 ; allen:hasEnd :tA_eq_20 .
+:ivA_eq_y a allen:Interval ; allen:hasBeginning :tA_eq_10 ; allen:hasEnd :tA_eq_20 .
+:ivA_eq_x allen:equals :ivA_eq_y .
+:ivA_eq_x allen:intersects :ivA_eq_y .
+
+:ivA_b_x allen:temporallyRelatedTo :ivA_b_y .
+:tA_b_00 allen:instantBefore :tA_b_05 .
+:tA_b_05 allen:instantAfter :tA_b_00 .
+
+# ---------------------------------------------------------------
+# 2. Places and RCC8 (rectangles of a plan, all relations are geometrically true)
+# ---------------------------------------------------------------
+
+:itmFactory a places:Factory, places:Facility, places:Place, rcc:Region ;
+    rdfs:label "IT'm Factory"@en ;
+    places:hasSubpart :corridor1 .
+:warehouse1 a places:Warehouse ; rdfs:label "warehouse 1"@en .
+:logisticsPlatform1 a places:LogisticsPlatform ; rdfs:label "logistics platform 1"@en .
+:corridor1 a places:Corridor ; rdfs:label "main corridor"@en ; rcc:properPartOf :itmFactory .
+:dock a places:Zone, places:Place ; rdfs:label "charging dock"@en .
+:handoverZone a places:Zone ; rdfs:label "handover zone"@en .
+:stationA a places:Workstation ; rdfs:label "station A (filling)"@en ; places:adjacentTo :stationB .
+:stationB a places:Workstation ; rdfs:label "station B (sealing)"@en .
+:stationC a places:Workstation ; rdfs:label "station C (storage)"@en ; places:subpartOf :itmFactory .
+:assemblyCellA a places:Workstation ; rdfs:label "assembly cell A (same area as station A)"@en .
+
+:itmFactory rcc:dc :logisticsPlatform1 .
+:itmFactory rcc:ec :warehouse1 .
+:handoverZone rcc:po :corridor1 .
+:dock rcc:tpp :itmFactory .
+:stationA rcc:ntpp :itmFactory .
+:itmFactory rcc:tppi :dock .
+:itmFactory rcc:ntppi :stationB .
+:stationA rcc:eq :assemblyCellA .
+:corridor1 rcc:connectedTo :dock .
+:handoverZone rcc:overlaps :stationC .
+:stationB rcc:partOf :itmFactory .
+:itmFactory rcc:hasPart :stationC .
+:itmFactory rcc:hasProperPart :stationA .
+
+# static location of things in places (propagates to enclosing places)
+:screwdriver1 a mach:Tool ; rdfs:label "screwdriver"@en ; places:locatedIn :stationB .
+:stationB places:contains :screwdriver1 .
+
+# ---------------------------------------------------------------
+# 3. Machines: a production line  filling -> sealing -> conveyor -> storage rack
+# ---------------------------------------------------------------
+:processingFn a mach:Function, mach:ProcessingFunction ; rdfs:label "processing"@en .
+:fillingFn a mach:ProcessingFunction ; rdfs:label "filling"@en ; mach:specializes :processingFn .
+:sealingFn a mach:AssemblyFunction ; rdfs:label "sealing"@en ; mach:specializes :processingFn .
+:transportFn a mach:TransportFunction ; rdfs:label "transporting"@en .
+:storageFn a mach:StorageFunction ; rdfs:label "storing"@en .
+:pickingFn a mach:PickingFunction ; rdfs:label "picking and releasing"@en .
+:movingFn a mach:MovingFunction ; rdfs:label "moving"@en .
+
+:fillingMachine a mach:ProcessingMachine, mach:ProductionLineMachine, mach:FixedMachine, mach:Machine, mach:System ;
+    rdfs:label "filling machine"@en ;
+    mach:hasFunction :fillingFn ;
+    mach:locatedAt :stationA ;
+    mach:hasInputArea :fillIn ;
+    mach:hasOutputArea :fillOut ;
+    mach:hasConnectionPoint :fillIn, :fillOut ;
+    mach:hasDirectDownstream :sealingStation ;
+    mach:hasDownstream :conveyor1 ;
+    mach:connectedWith :sealingStation .
+:sealingStation a mach:AssemblyStation, mach:ProductionLineMachine ;
+    rdfs:label "sealing station"@en ;
+    mach:hasFunction :sealingFn ;
+    mach:locatedAt :stationB ;
+    mach:hasInputArea :sealIn ;
+    mach:hasOutputArea :sealOut ;
+    mach:hasDirectUpstream :fillingMachine ;
+    mach:hasDirectDownstream :conveyor1 .
+:conveyor1 a mach:TransportMachine, mach:ProductionLineMachine ;
+    rdfs:label "conveyor"@en ;
+    mach:hasFunction :transportFn ;
+    mach:locatedAt :stationC ;
+    mach:hasInputArea :convIn ;
+    mach:hasOutputArea :convOut ;
+    mach:hasUpstream :fillingMachine ;
+    mach:hasDirectDownstream :storageRack .
+:storageRack a mach:StorageMachine, mach:ProductionLineMachine ;
+    rdfs:label "storage rack"@en ;
+    mach:hasFunction :storageFn ;
+    mach:locatedAt :stationC ;
+    mach:hasInputArea :rackIn .
+
+:fillIn a mach:InputArea . :fillOut a mach:OutputArea .
+:sealIn a mach:InputArea . :sealOut a mach:OutputArea .
+:convIn a mach:InputArea . :convOut a mach:OutputArea .
+:rackIn a mach:InputArea .
+:fillOut mach:connectionPointOf :fillingMachine .
+
+:conn1 a mach:ProductionLineConnection, mach:Cable, mach:Connection ;
+    mach:connectsFrom :fillOut ; mach:connectsTo :sealIn .
+:conn2 a mach:ProductionLineConnection ; mach:connectsFrom :sealOut ; mach:connectsTo :convIn .
+:conn3 a mach:ProductionLineConnection ; mach:connectsFrom :convOut ; mach:connectsTo :rackIn .
+:fillOut mach:linksTo :sealIn ; mach:sourceOf :conn1 .
+
+# a tool clipped on a robot: connection through connection points
+:gripper1 a mach:Tool, mach:PhysicalObject ; rdfs:label "gripper"@en ;
+    mach:hasFunction :pickingFn ;
+    mach:hasConnectionPoint :gripperPort .
+:gripperPort a mach:ConnectionPoint ; mach:connectionPointOf :gripper1 .
+:amrToolPort a mach:ConnectionPoint .
+:clip1 a mach:Clip, mach:Connection ; mach:connectsFrom :gripperPort ; mach:connectsTo :amrToolPort .
+
+# ---------------------------------------------------------------
+# 4. Robots
+# ---------------------------------------------------------------
+:amr1 a rob:MobileManipulator, rob:PickingRobot, rob:MovingRobot, rob:Robot, mach:MobileMachine, mach:Machine, itin:Traveller ;
+    rdfs:label "mobile manipulator amr1"@en ;
+    mach:hasFunction :movingFn ;
+    mach:hasConnectionPoint :amrToolPort ;
+    mach:hasComponent :gripper1 ;
+    mach:canPerform :pickingFn .
+:gripper1 mach:componentOf :amr1 .
+:amr2 a rob:MovingRobot, rob:Robot, mach:MobileMachine, itin:Traveller ;
+    rdfs:label "mobile robot amr2"@en ;
+    mach:hasFunction :movingFn .
+:arm1 a rob:PickingRobot, mach:FixedMachine, mach:Machine ;
+    rdfs:label "robotic arm at station A"@en ;
+    mach:hasFunction :pickingFn ;
+    mach:locatedAt :stationA .
+
+:pot1 a mach:PhysicalObject ; rdfs:label "yoghurt pot 1"@en .
+:pot3 a mach:PhysicalObject ; rdfs:label "yoghurt pot 3 (held by the arm)"@en .
+:arm1 rob:holds :pot3 .
+:pot3 rob:heldBy :arm1 .
+
+# ---------------------------------------------------------------
+# 5. Time of the scenario (17/12/2026): instants and intervals
+#    (the Allen relations between them are computed by allen-rules.rq)
+# ---------------------------------------------------------------
+:t0900 a allen:Instant ; allen:atTime "2026-12-17T09:00:00"^^xsd:dateTime .
+:t0902 a allen:Instant ; allen:atTime "2026-12-17T09:02:00"^^xsd:dateTime .
+:t0905 a allen:Instant ; allen:atTime "2026-12-17T09:05:00"^^xsd:dateTime .
+:t0910 a allen:Instant ; allen:atTime "2026-12-17T09:10:00"^^xsd:dateTime .
+:t0912 a allen:Instant ; allen:atTime "2026-12-17T09:12:00"^^xsd:dateTime .
+:t0913 a allen:Instant ; allen:atTime "2026-12-17T09:13:00"^^xsd:dateTime .
+:t0915 a allen:Instant ; allen:atTime "2026-12-17T09:15:00"^^xsd:dateTime .
+:t0920 a allen:Instant ; allen:atTime "2026-12-17T09:20:00"^^xsd:dateTime .
+:t0922 a allen:Instant ; allen:atTime "2026-12-17T09:22:00"^^xsd:dateTime .
+:t0923 a allen:Instant ; allen:atTime "2026-12-17T09:23:00"^^xsd:dateTime .
+:t0925 a allen:Instant ; allen:atTime "2026-12-17T09:25:00"^^xsd:dateTime .
+:t0930 a allen:Instant ; allen:atTime "2026-12-17T09:30:00"^^xsd:dateTime .
+:ivPick2 a allen:Interval ; allen:hasBeginning :t0900 ; allen:hasEnd :t0902 .
+:ivFill1 a allen:Interval ; allen:hasBeginning :t0902 ; allen:hasEnd :t0910 .
+:ivPre a allen:Interval ; allen:hasBeginning :t0902 ; allen:hasEnd :t0912 .
+:ivPick1 a allen:Interval ; allen:hasBeginning :t0912 ; allen:hasEnd :t0913 .
+:ivHeld a allen:Interval ; allen:hasBeginning :t0913 ; allen:hasEnd :t0922 .
+:ivRelease1 a allen:Interval ; allen:hasBeginning :t0922 ; allen:hasEnd :t0923 .
+:ivTransfer1 a allen:Interval ; allen:hasBeginning :t0912 ; allen:hasEnd :t0923 .
+:ivMove1 a allen:Interval ; allen:hasBeginning :t0915 ; allen:hasEnd :t0920 .
+:ivMove2 a allen:Interval ; allen:hasBeginning :t0915 ; allen:hasEnd :t0922 .
+:ivItin1 a allen:Interval ; allen:hasBeginning :t0910 ; allen:hasEnd :t0925 .
+:ivItin2 a allen:Interval ; allen:hasBeginning :t0905 ; allen:hasEnd :t0930 .
+:ivS1 a allen:Interval ; allen:hasBeginning :t0910 ; allen:hasEnd :t0915 .
+:ivS2 a allen:Interval ; allen:hasBeginning :t0915 ; allen:hasEnd :t0920 .
+:ivS3 a allen:Interval ; allen:hasBeginning :t0920 ; allen:hasEnd :t0925 .
+:ivT1 a allen:Interval ; allen:hasBeginning :t0905 ; allen:hasEnd :t0915 .
+:ivT2 a allen:Interval ; allen:hasBeginning :t0915 ; allen:hasEnd :t0922 .
+:ivT3 a allen:Interval ; allen:hasBeginning :t0922 ; allen:hasEnd :t0930 .
+
+# ---------------------------------------------------------------
+# 6. Itineraries
+# ---------------------------------------------------------------
+:itinerary1 a itin:Itinerary ;
+    rdfs:label "itinerary of amr1: station A, corridor, station C"@en ;
+    itin:hasTraveller :amr1 ;
+    itin:hasTime :ivItin1 ;
+    itin:hasStep :s1, :s2, :s3 ;
+    itin:hasFirstStep :s1 ;
+    itin:hasLastStep :s3 ;
+    itin:visitsPlace :corridor1 ;
+    itin:hasStartPlace :stationA ;
+    itin:hasEndPlace :stationC ;
+    itin:sharesPlaceWith :itinerary2 ;
+    itin:crosses :itinerary2 ;
+    itin:overlapsWith :itinerary2 .
+:itinerary2 a itin:Itinerary ;
+    rdfs:label "itinerary of amr2: station C, handover zone, dock"@en ;
+    itin:hasTraveller :amr2 ;
+    itin:hasTime :ivItin2 ;
+    itin:hasStep :t1, :t2, :t3 ;
+    itin:hasFirstStep :t1 ;
+    itin:hasLastStep :t3 ;
+    itin:hasStartPlace :stationC ;
+    itin:hasEndPlace :dock .
+
+:s1 a itin:ItineraryStep ; itin:stepOf :itinerary1 ; itin:stepIndex "1"^^xsd:positiveInteger ; itin:atPlace :stationA ; itin:hasStepTime :ivS1 ; itin:nextStep :s2 ; itin:laterStep :s3 .
+:s2 a itin:ItineraryStep ; itin:stepOf :itinerary1 ; itin:stepIndex "2"^^xsd:positiveInteger ; itin:atPlace :corridor1 ; itin:hasStepTime :ivS2 ; itin:nextStep :s3 ; itin:cooccursWith :t2 .
+:s3 a itin:ItineraryStep ; itin:stepOf :itinerary1 ; itin:stepIndex "3"^^xsd:positiveInteger ; itin:atPlace :stationC ; itin:hasStepTime :ivS3 .
+:t1 a itin:ItineraryStep ; itin:stepOf :itinerary2 ; itin:stepIndex "1"^^xsd:positiveInteger ; itin:atPlace :stationC ; itin:hasStepTime :ivT1 ; itin:nextStep :t2 .
+:t2 a itin:ItineraryStep ; itin:stepOf :itinerary2 ; itin:stepIndex "2"^^xsd:positiveInteger ; itin:atPlace :handoverZone ; itin:hasStepTime :ivT2 ; itin:nextStep :t3 .
+:t3 a itin:ItineraryStep ; itin:stepOf :itinerary2 ; itin:stepIndex "3"^^xsd:positiveInteger ; itin:atPlace :dock ; itin:hasStepTime :ivT3 .
+
+:stationA itin:placeOfStep :s1 ; itin:nextPlace :corridor1 .
+:amr1 itin:followsItinerary :itinerary1 ; itin:hasVisited :stationA ; itin:coLocatedWith :amr2 .
+:amr2 itin:followsItinerary :itinerary2 .
+
+# ---------------------------------------------------------------
+# 7. Events and actions
+# NOTE: this section uses the terms of events.ttl (prefix ev:). The class and
+# property names are those declared in events.ttl; check the direction of each
+# property (domain/range) against that file if the reasoner reports a problem.
+# ---------------------------------------------------------------
+:pick2 a rob:PickAction, rob:RobotAction, ev:Action, ev:Event ;
+    rdfs:label "arm1 picks pot 3"@en ;
+    ev:agent :arm1 ; rob:pickedObject :pot3 ; ev:occursAt :stationA ; ev:hasTime :ivPick2 ;
+    ev:performsFunction :pickingFn .
+
+:fill1 a ev:ProductionEvent, ev:Event ;
+    rdfs:label "filling of pot 1"@en ;
+    ev:involves :pot1 ; ev:occursAt :stationA ; ev:hasTime :ivFill1 .
+
+:pick1 a rob:PickAction, ev:Action, ev:Event ;
+    rdfs:label "amr1 picks pot 1 at station A"@en ;
+    ev:agent :amr1 ; rob:pickedObject :pot1 ; ev:occursAt :stationA ; ev:hasTime :ivPick1 ;
+    ev:performsFunction :pickingFn ; ev:usesTool :gripper1 ;
+    ev:hasPrecondition :statePot1Free ; ev:hasPostcondition :statePot1Held ;
+    ev:causes :move1 ; ev:happensBefore :move1 ; ev:occursWithin :transfer1 .
+:move1 a rob:MoveAction, ev:MoveEvent, ev:Event ;
+    rdfs:label "amr1 carries pot 1 from station A to station C"@en ;
+    ev:agent :amr1 ; rob:fromPlace :stationA ; rob:toPlace :stationC ;
+    ev:hasTime :ivMove1 ; ev:hasItinerary :itinerary1 ; ev:performsFunction :movingFn ;
+    ev:causedBy :pick1 ; ev:happensAfter :pick1 ; ev:concurrentWith :move2 ; ev:occursWithin :transfer1 .
+:move2 a rob:MoveAction, ev:MoveEvent, ev:Event ;
+    rdfs:label "amr2 goes from station C to the dock"@en ;
+    ev:agent :amr2 ; rob:fromPlace :stationC ; rob:toPlace :dock ;
+    ev:hasTime :ivMove2 ; ev:hasItinerary :itinerary2 ; ev:performsFunction :movingFn .
+:release1 a rob:ReleaseAction, ev:Action, ev:Event ;
+    rdfs:label "amr1 releases pot 1 at station C"@en ;
+    ev:agent :amr1 ; rob:releasedObject :pot1 ; ev:occursAt :stationC ; ev:hasTime :ivRelease1 ;
+    ev:performsFunction :pickingFn ; ev:occursWithin :transfer1 .
+:transfer1 a ev:Event ;
+    rdfs:label "transfer of pot 1 (pick, move, release)"@en ;
+    ev:hasTime :ivTransfer1 ; ev:includesEvent :pick1, :move1, :release1 .
+
+:statePot1Free a ev:State ; rdfs:label "pot 1 is at station A and free"@en ;
+    ev:stateSubject :pot1 ; ev:holdsDuring :ivPre .
+:statePot1Held a ev:State ; rdfs:label "pot 1 is held by amr1"@en ;
+    ev:stateSubject :pot1 ; ev:holdsDuring :ivHeld ; ev:postconditionOf :pick1 .
+
+:amr1 ev:performs :pick1, :move1, :release1 .
+:ivPick1 ev:timeOf :pick1 .
+:pick1 ev:involves :pot1 .
+
