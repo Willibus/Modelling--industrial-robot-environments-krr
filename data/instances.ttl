@@ -1,17 +1,4 @@
-# =====================================================================
-# Example data (instances) for all the modules of the project.
-# Every class has at least one explicit instance and every property is used
-# at least once. The scenario takes place in the IT'm Factory on 17/12/2026:
-#  - a filling machine, a sealing station, a conveyor and a storage rack form
-#    a production line;
-#  - the mobile manipulator amr1 picks a pot at stationA, carries it through
-#    the corridor and releases it at stationC;
-#  - the mobile robot amr2 goes from stationC to the dock and its path crosses
-#    the one of amr1 (collision risk);
-#  - the fixed arm arm1 holds a pot (picked, not yet released).
-# Sections: 1 Allen, 2 places and RCC8, 3 machines, 4 robots, 5 time of the
-# scenario, 6 itineraries, 7 events (depends on events.ttl, see the note).
-# =====================================================================
+
 @prefix : <https://example.org/krr/data#> .
 @prefix allen: <https://example.org/krr/allen#> .
 @prefix rcc: <https://example.org/krr/rcc8#> .
@@ -330,9 +317,6 @@
 
 # ---------------------------------------------------------------
 # 7. Events and actions
-# NOTE: this section uses the terms of events.ttl (prefix ev:). The class and
-# property names are those declared in events.ttl; check the direction of each
-# property (domain/range) against that file if the reasoner reports a problem.
 # ---------------------------------------------------------------
 :pick2 a rob:PickAction, rob:RobotAction, ev:Action, ev:Event ;
     rdfs:label "arm1 picks pot 3"@en ;
