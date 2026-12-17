@@ -167,7 +167,7 @@ itin:overlapsWith a owl:ObjectProperty, owl:SymmetricProperty ;
     rdfs:label "overlaps with"@en ;
     rdfs:comment "Two itineraries overlap if a step of the first co-occurs with a step of the second: they are in the same place or in overlapping places at the same time, which is a risk of collision. It implies itin:crosses. Deduced by a property chain from itin:cooccursWith."@en ;
     rdfs:domain itin:Itinerary ; rdfs:range itin:Itinerary ;
-    owl:propertyChainAxiom ( itin:stepOf itin:cooccursWith itin:hasStep ) .
+    owl:propertyChainAxiom ( itin:hasStep itin:cooccursWith itin:stepOf ) .
 
 itin:coLocatedWith a owl:ObjectProperty, owl:SymmetricProperty ;
     rdfs:label "co-located with"@en ;

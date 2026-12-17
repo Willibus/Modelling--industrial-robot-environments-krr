@@ -252,3 +252,12 @@ mach:canPerform a owl:ObjectProperty ;
     rdfs:domain mach:System ; rdfs:range mach:Function ;
     owl:propertyChainAxiom ( mach:hasFunction mach:specializes ) ,
         ( mach:hasComponent mach:canPerform ) .
+
+mach:PhysicalObject a owl:Class ;
+    rdfs:label "physical object"@en ;
+    rdfs:comment "A material thing that can be picked, carried and released."@en .
+mach:Tool rdfs:subClassOf mach:PhysicalObject .
+mach:PickingFunction a owl:Class ; rdfs:subClassOf mach:Function ;
+    rdfs:label "picking function"@en ; rdfs:comment "A function that picks objects."@en .
+mach:MovingFunction a owl:Class ; rdfs:subClassOf mach:Function ;
+    rdfs:label "moving function"@en ; rdfs:comment "A function that moves a machine."@en .

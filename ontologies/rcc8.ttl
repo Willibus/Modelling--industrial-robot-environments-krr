@@ -192,3 +192,4 @@ rcc:ntppi owl:propertyChainAxiom ( rcc:ntppi rcc:tppi ) .
 # ntppi o po = {po, tppi, ntppi}
 # ntppi o tpp = {po, tppi, ntppi}
 # ntppi o ntpp = {po, eq, tpp, tppi, ntpp, ntppi}
+rcc:properPartOf rdfs:subPropertyOf rcc:overlaps .

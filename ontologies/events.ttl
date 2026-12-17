@@ -176,8 +176,7 @@ ev:postconditionOf a owl:ObjectProperty ;
 ev:hasItinerary a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:label "has itinerary"@en ;
     rdfs:comment "The itinerary followed during a move event. It gives the sequence of places visited, the traveller and the time of the move: the event gets the time (ev:hasTime), the places (ev:occursAt) and the traveller (ev:involves) of its itinerary. Answers the competency question on the sequence of places visited during a move event."@en ;
-    rdfs:domain ev:MoveEvent ; rdfs:range itin:Itinerary ;
-    owl:propertyChainAxiom ( ev:hasItinerary itin:hasTime ) .
+    rdfs:domain ev:MoveEvent ; rdfs:range itin:Itinerary .
 
 ev:hasItinerary rdfs:subPropertyOf ev:involves .
 

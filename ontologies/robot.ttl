@@ -14,7 +14,7 @@ rob: a owl:Ontology ;
     rdfs:label "Robots ontology"@en ;
     rdfs:comment "Robots that can pick, release and move, and the actions they perform."@en ;
     dct:title "Robots module"@en ;
-    owl:imports mach: .
+    owl:imports mach:, ev:, place: .
 
 # =====================================================================
 # 1. Robot types
@@ -40,14 +40,13 @@ rob:MobileManipulator a owl:Class ;
     rdfs:label "mobile manipulator"@en ;
     rdfs:comment "A robot that can both move and pick objects."@en .
 
-# Classification by capability (existential restriction in SUBCLASS position: allowed in OWL 2 RL)
 [ a owl:Restriction ;
-  owl:onProperty cap:hasCapability ;
-  owl:someValuesFrom mach:PickingCapability ] rdfs:subClassOf rob:PickingRobot .
+  owl:onProperty mach:canPerform ;
+  owl:someValuesFrom mach:PickingFunction ] rdfs:subClassOf rob:PickingRobot .
 
 [ a owl:Restriction ;
-  owl:onProperty cap:hasCapability ;
-  owl:someValuesFrom mach:MovingCapability ] rdfs:subClassOf rob:MovingRobot .
+  owl:onProperty mach:canPerform ;
+  owl:someValuesFrom mach:MovingFunction ] rdfs:subClassOf rob:MovingRobot .
 
 # =====================================================================
 # 2. Holding state
@@ -132,3 +131,7 @@ rob:toPlace a owl:ObjectProperty , owl:FunctionalProperty ;
 
 rob:pickedObject rdfs:subPropertyOf ev:involves .
 rob:releasedObject rdfs:subPropertyOf ev:involves .
+
+rob:MoveAction rdfs:subClassOf ev:MoveEvent .
+rob:fromPlace rdfs:subPropertyOf ev:occursAt .
+rob:toPlace rdfs:subPropertyOf ev:occursAt .
