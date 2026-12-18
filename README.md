@@ -31,7 +31,7 @@ Namespaces are of the form `https://example.org/krr/<module>#` (data: `https://e
 ## How to use (GraphDB)
 
 1. Create a repository with the ruleset **OWL2-RL (Optimized)**.
-2. Import the seven ontology modules, then `instances.ttl`.
+2. Import the seven ontology modules, then `kg.ttl`.
 3. Execute `allen-rules.rq` as a SPARQL update (computes Allen relations between intervals from their datetimes), then `events-rules.rq`.
 4. Run the competency queries of section 11 of `documentation.html`.
 
