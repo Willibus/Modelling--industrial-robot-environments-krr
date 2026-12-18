@@ -4,15 +4,15 @@ Usage (from the project root):  python check_project.py
 1. syntax of every file
 2. prefixes bound to two different URIs
 3. terms of the project used but never declared (classes, properties)
-4. coverage of data/*.ttl: classes without instance, properties without triple
+4. coverage of src/kg.ttl: classes without instance, properties without triple
 """
 import glob, re, sys, collections
 import rdflib
 from rdflib import RDF, RDFS, OWL, URIRef, BNode, Literal
 
 NS = "https://example.org/krr/"
-onto_files = sorted(glob.glob("ontologies/*.ttl"))
-data_files = sorted(glob.glob("data/*.ttl"))
+onto_files = sorted(glob.glob("src/voc/*.ttl"))
+data_files = sorted(glob.glob("src/kg.ttl"))
 ok = True
 
 # 1. syntax + 2. prefixes
@@ -91,10 +91,10 @@ if data_files:
     used_prop = {p for p in data.predicates()}
     mc = sorted(c for c in classes if c not in used_cls)
     mp = sorted(p for p in props if p not in used_prop)
-    print(f"\nCoverage of data/*.ttl: {len(classes)-len(mc)}/{len(classes)} classes, {len(props)-len(mp)}/{len(props)} properties have an example.")
+    print(f"\nCoverage of src/kg.ttl: {len(classes)-len(mc)}/{len(classes)} classes, {len(props)-len(mp)}/{len(props)} properties have an example.")
     for c in mc: print("  class without instance:   ", c.n3(g.namespace_manager))
     for p in mp: print("  property without triple:  ", p.n3(g.namespace_manager))
 else:
-    print("\n(no data/*.ttl file found: coverage not checked)")
+    print("\n(no src/kg.ttl file found: coverage not checked)")
 print("\nRESULT:", "no blocking problem found" if ok else "problems to fix (see above)")
 sys.exit(0 if ok else 1)

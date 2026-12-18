@@ -17,7 +17,7 @@ The goal is to provide a knowledge model to describe information related to an i
 | `events.ttl` | Events, actions, states, temporal order, causality, pre/post-conditions |
 | `allen-rules.rq` | SPARQL update: Allen relations computed from datetimes |
 | `events-rules.rq` | SPARQL checks: unmet pre-conditions, agent doing two things at once |
-| `instances.ttl` | Example data instantiating all classes and properties |
+| `kg.ttl` | Example data instantiating all classes and properties |
 | `documentation.html` | Documentation: terms, design choices, examples, competency questions |
 | `AI_USAGE.md` | How AI tools were used |
 | `check_project.py` | Test script for the project |
