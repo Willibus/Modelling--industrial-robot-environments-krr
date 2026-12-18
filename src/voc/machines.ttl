@@ -66,15 +66,11 @@ mach:StorageMachine a owl:Class ;
     rdfs:comment "A fixed machine that stores products or tools (an automated warehouse, a rack)."@en .
 
 mach:ProductionLineMachine a owl:Class ;
-    owl:equivalentClass [ a owl:Class ;
-        owl:intersectionOf ( mach:Machine
-            [ a owl:Class ; owl:unionOf (
-                [ a owl:Restriction ; owl:onProperty mach:hasDirectDownstream ; owl:someValuesFrom mach:Machine ]
-                [ a owl:Restriction ; owl:onProperty mach:hasDirectUpstream ; owl:someValuesFrom mach:Machine ] ) ] ) ] ;
     rdfs:subClassOf mach:FixedMachine ;
     owl:disjointWith mach:MobileMachine ;
     rdfs:label "production line machine"@en ;
-    rdfs:comment "A machine that has a direct upstream or a direct downstream machine, i.e. belongs to a production line. Deduced. Such a machine is a fixed machine, so a mobile machine can never be given a direct upstream or downstream machine (the data is then inconsistent)."@en .
+    rdfs:comment "A machine that belongs to a production line: it has a direct upstream or a direct downstream machine. Deduced, because it is the domain and the range of mach:hasDirectDownstream. Such a machine is a fixed machine, so a mobile machine can never be given a direct upstream or downstream machine (the data is then inconsistent)."@en .
+
 
 #
 # Connection points
@@ -150,11 +146,19 @@ mach:connectsTo a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:comment "Relates a connection to its target connection point. A connection has at most one target."@en ;
     rdfs:domain mach:Connection ; rdfs:range mach:ConnectionPoint .
 
+
+mach:sourceOf a owl:ObjectProperty ;
+    owl:inverseOf mach:connectsFrom ;
+    rdfs:label "source of"@en ;
+    rdfs:comment "Relates a connection point to the connections that start from it. Inverse of mach:connectsFrom. Named so that it can be used in property chains (OWL 2 RL does not accept anonymous inverses in chains)."@en ;
+    rdfs:domain mach:ConnectionPoint ; rdfs:range mach:Connection .
+
+
 mach:linksTo a owl:ObjectProperty, owl:IrreflexiveProperty ;
     rdfs:label "links to"@en ;
     rdfs:comment "A connection point is linked to another one when a connection goes from the first to the second. Deduced by a property chain. A connection point is never linked to itself."@en ;
     rdfs:domain mach:ConnectionPoint ; rdfs:range mach:ConnectionPoint ;
-    owl:propertyChainAxiom ( [ owl:inverseOf mach:connectsFrom ] mach:connectsTo ) .
+    owl:propertyChainAxiom ( mach:sourceOf mach:connectsTo ) .
 
 mach:connectedWith a owl:ObjectProperty, owl:SymmetricProperty ;
     rdfs:label "connected with"@en ;
@@ -169,7 +173,7 @@ mach:hasDirectDownstream a owl:ObjectProperty, owl:AsymmetricProperty ;
     rdfs:subPropertyOf mach:hasDownstream, mach:connectedWith ;
     rdfs:label "has direct downstream"@en ;
     rdfs:comment "The second machine comes immediately after the first one in a production line. It is deduced when a connection goes from the output area of the first machine to the input area of the second one. Conversely, when it is asserted without such a connection, the rule in machines-rules.rq creates the connection."@en ;
-    rdfs:domain mach:Machine ; rdfs:range mach:Machine ;
+    rdfs:domain mach:ProductionLineMachine ; rdfs:range mach:ProductionLineMachine ;
     owl:propertyChainAxiom ( mach:hasOutputArea mach:linksTo mach:connectionPointOf ) .
 
 mach:hasDirectUpstream a owl:ObjectProperty, owl:AsymmetricProperty ;
@@ -180,7 +184,7 @@ mach:hasDirectUpstream a owl:ObjectProperty, owl:AsymmetricProperty ;
 
 mach:hasDownstream a owl:ObjectProperty, owl:TransitiveProperty ;
     rdfs:label "has downstream"@en ;
-    rdfs:comment "The second machine comes after the first one in a production line, directly or not. Transitive closure of mach:hasDirectDownstream. A machine must never be downstream of itself (a cycle in the line): this can be detected with the query in machines-rules.rq."@en ;
+    rdfs:comment "The second machine comes after the first one in a production line, directly or not. Transitive closure of mach:hasDirectDownstream. A machine must never be downstream of itself (a cycle in the line): this can be detected with the rules in machines-rules.rq."@en ;
     rdfs:domain mach:Machine ; rdfs:range mach:Machine .
 
 mach:hasUpstream a owl:ObjectProperty, owl:TransitiveProperty ;

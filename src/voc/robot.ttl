@@ -81,7 +81,7 @@ rob:RobotAction a owl:Class ;
 rob:PickAction a owl:Class ;
     rdfs:subClassOf rob:RobotAction ;
     rdfs:label "pick action"@en ;
-    rdfs:comment "A robot picks an object. Pre-conditions (in rules.pie): the robot is at the object's place and the object is not held."@en ;
+    rdfs:comment "A robot picks an object. Pre-conditions (in rules directory): the robot is at the object's place and the object is not held."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
         owl:onProperty ev:agent ;
         owl:allValuesFrom rob:PickingRobot ] .
@@ -89,7 +89,7 @@ rob:PickAction a owl:Class ;
 rob:ReleaseAction a owl:Class ;
     rdfs:subClassOf rob:RobotAction ;
     rdfs:label "release action"@en ;
-    rdfs:comment "A robot releases an object. Pre-condition (in rules.pie): the robot has picked it and not released it since."@en ;
+    rdfs:comment "A robot releases an object. Pre-condition (in rules directory): the robot has picked it and not released it since."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
         owl:onProperty ev:agent ;
         owl:allValuesFrom rob:PickingRobot ] .
@@ -97,7 +97,7 @@ rob:ReleaseAction a owl:Class ;
 rob:MoveAction a owl:Class ;
     rdfs:subClassOf rob:RobotAction ;
     rdfs:label "move action"@en ;
-    rdfs:comment "A moving robot goes from a starting place to a destination. Objects it holds go with it (rules.pie)."@en ;
+    rdfs:comment "A moving robot goes from a starting place to a destination. Objects it holds go with it (in rules directory)."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
         owl:onProperty ev:agent ;
         owl:allValuesFrom rob:MovingRobot ] .
